@@ -1,6 +1,11 @@
 # 📅 Calendar Event Microservice
 
-Microservicio de calendario para una plataforma de gestión de mascotas. Administra eventos de calendario tanto a nivel de **usuario** (recordatorios generales) como de **mascota** (citas veterinarias, vacunas, tratamientos), y publica cada cambio como un evento de dominio en **Google Cloud Pub/Sub** para que otros servicios (como el de notificaciones) reaccionen en tiempo real.
+Microservicio de calendario para una plataforma de gestión de mascotas. Administra:
+
+- **Eventos de calendario** de usuario (recordatorios generales) y de mascota (citas, vacunas, tratamientos).
+- **Citas** entre dueños y clínicas veterinarias: solicitud, confirmación, reprogramación, cancelación y agenda.
+
+Cada cambio relevante se publica como evento en **Google Cloud Pub/Sub** para que el microservicio de notificaciones reaccione.
 
 Construido con **Next.js (App Router)** como framework de API, **Supabase (PostgreSQL)** como persistencia, y una arquitectura por capas inspirada en **Clean Architecture**.
 
@@ -8,17 +13,43 @@ Construido con **Next.js (App Router)** como framework de API, **Supabase (Postg
 
 ## Tabla de contenido
 
+- [Estado actual](#estado-actual)
 - [Arquitectura](#arquitectura)
 - [Modelo de dominio](#modelo-de-dominio)
 - [API Reference](#api-reference)
-- [Arquitectura orientada a eventos (Pub/Sub)](#arquitectura-orientada-a-eventos-pubsub)
+- [Reglas de negocio](#reglas-de-negocio)
+- [Eventos en Pub/Sub](#eventos-en-pubsub)
 - [Recordatorios automáticos](#recordatorios-automáticos)
+- [Base de datos](#base-de-datos)
 - [Empezando](#empezando)
 - [Variables de entorno](#variables-de-entorno)
 - [Testing](#testing)
 - [Docker](#docker)
 - [Despliegue en Google Cloud Run](#despliegue-en-google-cloud-run)
+- [Documentación relacionada](#documentación-relacionada)
+- [Limitaciones conocidas](#limitaciones-conocidas)
 - [Estructura del proyecto](#estructura-del-proyecto)
+
+---
+
+## Estado actual
+
+Calendar ya **no usa datos de prueba**. Toda la información de clínicas, servicios, horarios, equipo, mascotas y compartición se consulta en tiempo real a los servicios reales:
+
+| Dato | Fuente |
+|---|---|
+| Clínica (estado, reservas en línea, zona horaria) | Veterinary |
+| Servicios (duración, precio, reservables en línea, empleados elegibles) | Veterinary |
+| Horarios de la clínica y de cada empleado, bloqueos | Veterinary (`schedule-rules`) |
+| Equipo de la clínica | Veterinary (`members`) |
+| Mascota compartida con la clínica | Veterinary (`patients/{id}/shared`) |
+| Nombre y dueño de la mascota | Pets |
+| Si el usuario es dueño de una mascota | Pets (`owner`) |
+| Eventos y citas | Supabase |
+
+Si Veterinary o Pets no responden dentro del tiempo límite (3 segundos por defecto, configurable), Calendar responde `503 SERVICE_UNAVAILABLE` en lugar de devolver información incompleta.
+
+El CORS no lo maneja este servicio: lo resuelve el API gateway.
 
 ---
 
@@ -29,42 +60,40 @@ El servicio sigue una separación por capas (dominio → aplicación → infraes
 ```mermaid
 flowchart TB
     subgraph API["app/api — Next.js Route Handlers"]
-        R1["POST /calendar-events"]
-        R2["GET /calendar-events"]
-        R3["PUT /calendar-events/:id"]
-        R4["DELETE /calendar-events/:id"]
-        R5["GET /calendar-events/reminders/check"]
+        R1["calendar-events (CRUD y recordatorios)"]
+        R2["veterinaries/{id}/appointments…"]
+        R3["veterinaries/{id}/availability · services"]
+        R4["me/appointments"]
     end
 
     subgraph APP["src/application"]
-        UC["Use Cases<br/>Create · List · Update · Delete"]
-        SVC["CalendarPubSubService"]
-        DTO["DTOs"]
+        UC["Casos de uso<br/>eventos · citas · disponibilidad · catálogo"]
+        NOTIF["AppointmentNotifier · CalendarPubSubService"]
     end
 
     subgraph DOM["src/domain"]
-        ENT["CalendarEvent (entity)"]
-        ENUM["EventType · PubSubMessageType"]
-        IFACE["ICalendarEventRepository<br/>IEventPublisher"]
+        ENT["CalendarEvent · Appointment"]
+        RULES["availability · eventActor · routing"]
+        IFACE["Puertos (interfaces)"]
     end
 
     subgraph INFRA["src/infrastructure"]
-        REPO["CalendarEventRepository<br/>(Supabase)"]
-        PUB["CalendarEventPublisher<br/>(Pub/Sub)"]
-        CRON["checkDueReminders"]
+        SUPA["Supabase (eventos y citas)"]
+        VET["VeterinaryClient y adaptadores"]
+        PETS["PetsClient y PetAccessAdapter"]
+        PUB["Publicadores Pub/Sub"]
     end
 
     API --> APP
     APP --> DOM
-    INFRA -.implements.-> IFACE
-    REPO --> SB[(Supabase / PostgreSQL)]
+    INFRA -.implementa.-> IFACE
+    SUPA --> DB[(Supabase / PostgreSQL)]
+    VET --> VETSVC[(Veterinary)]
+    PETS --> PETSSVC[(Pets)]
     PUB --> GCP[(Google Cloud Pub/Sub)]
-    CRON --> REPO
-    CRON --> SVC
-    SVC --> PUB
 ```
 
-> **Nota técnica:** los route handlers actuales (`app/api/**`) hablan directo con Supabase para las operaciones CRUD (por simplicidad y performance), mientras que el flujo de recordatorios (`checkDueReminders`) sí atraviesa toda la cadena limpia repositorio → servicio → publisher. Las capas de dominio/aplicación (entidades, casos de uso, interfaces) están completas y cubiertas por tests, listas para que las rutas las adopten por completo.
+> **Nota:** las rutas de eventos de calendario (`app/api/calendar-events/**`) todavía hablan directo con Supabase y no validan token. Las rutas de citas sí pasan por casos de uso y validan token con JWKS.
 
 ---
 
@@ -80,13 +109,22 @@ flowchart TB
 | `title`           | `string`            | Título (máx. 255 caracteres)                                                |
 | `description`     | `string \| null`    | Descripción opcional                                                        |
 | `eventType`       | `EventType`         | Categoría del evento                                                        |
-| `startDate`       | `Date`              | Fecha/hora de inicio (debe ser futura al crearlo)                           |
+| `startDate`       | `Date`              | Fecha/hora de inicio                                                        |
 | `endDate`         | `Date`              | Fecha/hora de fin (no puede ser anterior a `startDate`)                    |
 | `location`        | `string \| null`    | Lugar del evento (opcional)                                                 |
-| `reminderAt`      | `Date \| null`      | Fecha/hora exacta elegida por el usuario para el recordatorio              |
+| `reminderAt`      | `Date \| null`      | Fecha/hora exacta elegida para el recordatorio                              |
 | `reminderEnabled` | `boolean`           | Si el recordatorio está activo                                              |
-| `createdAt`       | `Date`              | Timestamp de creación                                                       |
-| `updatedAt`       | `Date`              | Timestamp de última actualización                                          |
+
+### `Appointment`
+
+| Campo | Descripción |
+|---|---|
+| `veterinaryId`, `employeeId`, `petId`, `ownerUserId` | Clínica, empleado asignado, mascota y dueño (`null` si el dueño no tiene cuenta) |
+| `serviceId`, `serviceName`, `durationMinutes`, `price` | Snapshot del servicio al momento de la cita |
+| `startsAt`, `endsAt` | Franja de la cita |
+| `status` | `REQUESTED`, `CONFIRMED`, `CHECKED_IN`, `COMPLETED`, `CANCELLED`, `NO_SHOW` o `REJECTED` |
+| `origin` | `APP` (la pidió el dueño) o `CLINIC` (la creó la clínica) |
+| `cancellationReason`, `cancelledBy` | Motivo y quién canceló o rechazó (`OWNER` o `CLINIC`) |
 
 ### `EventType`
 
@@ -96,130 +134,171 @@ VET_APPOINTMENT · MEDICATION · TREATMENT · GROOMING · OTHER
 
 ### Dos calendarios, una sola tabla
 
-El mismo modelo sirve para dos vistas de calendario, distinguidas por la presencia de `petId`:
-
-| Calendario | Condición        | Ejemplo                                  |
-|------------|-------------------|-------------------------------------------|
-| **Usuario** (Calendario A) | `petId = null`  | Recordatorio general no ligado a una mascota |
-| **Mascota** (Calendario B) | `petId` presente | Cita veterinaria de una mascota específica  |
+| Calendario | Condición | Ejemplo |
+|---|---|---|
+| **Usuario** | `petId = null` | Recordatorio general no ligado a una mascota |
+| **Mascota** | `petId` presente | Cita veterinaria de una mascota específica |
 
 ---
 
 ## API Reference
 
-Base URL local: `http://localhost:3000/api`
+Base URL local: `http://localhost:3001/api` (ver [Empezando](#empezando)).
 
-### `POST /calendar-events`
+Las rutas de citas y disponibilidad exigen token válido (JWT) en el header `Authorization: Bearer …`. Los endpoints `/internal/**` exigen la cabecera `X-Internal-Api-Key`.
 
-Crea un evento. Si se omite `petId`, el evento pertenece al calendario de usuario.
+### Eventos de calendario
 
-<details>
-<summary>Body</summary>
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/calendar-events` | Crea un evento. Sin `petId`, es de calendario de usuario. |
+| `GET` | `/calendar-events?userId=&petId=&calendarType=` | Lista eventos (`calendarType`: `user` o `pet`). |
+| `PUT` | `/calendar-events/{id}` | Actualiza campos. Requiere `userId` en el body. |
+| `DELETE` | `/calendar-events/{id}?userId=` | Elimina el evento, validando dueño. |
+| `GET` | `/calendar-events/reminders/check` | Revisa recordatorios vencidos (lo llama el scheduler). |
 
-```json
-{
-  "userId": "uuid",
-  "petId": "uuid | null (opcional)",
-  "title": "string",
-  "description": "string (opcional)",
-  "eventType": "VET_APPOINTMENT | MEDICATION | TREATMENT | GROOMING | OTHER",
-  "startDate": "2026-07-15T10:00:00.000Z",
-  "endDate": "2026-07-15T11:00:00.000Z",
-  "location": "string (opcional)",
-  "reminderAt": "2026-07-14T10:00:00.000Z (opcional)",
-  "reminderEnabled": true
-}
-```
-</details>
+### Citas: dueño
 
-`201 Created` → el registro insertado. Publica `CALENDAR_PET_CREATED` o `CALENDAR_USER_CREATED` en Pub/Sub.
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/veterinaries/{id}/services` | Servicios que el dueño puede reservar en línea. |
+| `GET` | `/veterinaries/{id}/availability?serviceId=&from=&to=` | Franjas libres por día. `from` y `to` son `YYYY-MM-DD` e inclusivos; máximo 31 días. |
+| `POST` | `/veterinaries/{id}/appointment-requests` | Solicita una cita para una mascota propia. |
+| `GET` | `/me/appointments?from=&to=` | Citas del dueño en todas las clínicas. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/cancel` | Cancela una cita propia. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/reschedule` | Reprograma una cita propia. |
 
-### `GET /calendar-events`
+### Citas: clínica
 
-| Query param    | Requerido            | Efecto                                                        |
-|----------------|----------------------|-----------------------------------------------------------------|
-| `userId`       | Sí, salvo que envíes `petId` | Filtra por dueño                                        |
-| `petId`        | No                   | Filtra por mascota específica (calendario de esa mascota)      |
-| `calendarType` | No                   | `user` → solo eventos sin mascota · `pet` → solo eventos con mascota |
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/veterinaries/{id}/appointments` | Crea una cita confirmada. |
+| `GET` | `/veterinaries/{id}/appointments?from=&to=&employeeId=&status=` | Agenda por rango. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/confirm` | Confirma. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/reject` | Rechaza (con motivo). |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/check-in` | Marca llegada. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/complete` | Marca como atendida. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/no-show` | Marca no asistencia. |
+| `PATCH` | `/veterinaries/{id}/appointments/{aid}/cancel` · `reschedule` | Cancela o reprograma (dueño o clínica). |
 
-### `PUT /calendar-events/:id`
+Las respuestas de cita incluyen `petName`, `serviceName`, `price`, `notes`, `cancellationReason` y `cancelledBy`. Las acciones `PATCH` devuelven la cita completa.
 
-Actualiza cualquier campo (excepto `userId`/`id`). Requiere `userId` en el body para validar propiedad. Si se cambia `reminderAt` o `reminderEnabled`, resetea el estado de notificación para que el recordatorio pueda dispararse de nuevo. Publica `CALENDAR_EVENT_UPDATED`.
+### Interno
 
-### `DELETE /calendar-events/:id?userId=`
-
-Elimina el evento, validando propiedad vía `userId`.
-
-### `GET /calendar-events/reminders/check`
-
-Endpoint interno: busca recordatorios vencidos y no notificados, los publica en Pub/Sub y marca su estado. Pensado para ser invocado por un scheduler (ver [Recordatorios automáticos](#recordatorios-automáticos)).
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/internal/jobs/appointments/reminders` | Recordatorios de citas. Solo lo llama el scheduler, con `X-Internal-Api-Key`. |
 
 ---
 
-## Arquitectura orientada a eventos (Pub/Sub)
+## Reglas de negocio
 
-Este servicio es **publisher únicamente** — no consume su propio topic. Forma parte de una malla de microservicios donde cada dominio (usuario, mascota, médico, calendario) publica a su propio topic, y un `notification-microservice` centralizado se suscribe a todos ellos.
+- **Servicios:** un servicio desactivado no se puede reservar. Si la clínica no lo marca como reservable en línea, el dueño no lo ve ni lo reserva, pero la clínica sí puede agendarlo.
+- **Horarios partidos:** un mismo día puede tener varios tramos (por ejemplo 08:00–12:00 y 14:00–18:00). La disponibilidad y la validación de reservas consideran todos los tramos.
+- **Anticipación:** el dueño reserva con al menos 1 hora de anticipación. La clínica agenda sin ese mínimo.
+- **Zona horaria:** las franjas se devuelven en UTC (`Z`). El campo `date` de cada día es la fecha en hora de la clínica.
+- **Compartición:** el dueño solo reserva para mascotas compartidas con la clínica.
+- **Clínica:** la clínica debe estar `ACTIVE`; para reservas del dueño, además `allowOnlineBooking`.
+- **Dueño sin cuenta:** si la mascota no tiene dueño con cuenta (`ownerUserId` nulo), la cita se guarda normalmente pero no se notifica al dueño. El notificador responde `SKIPPED`.
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Calendar as Calendar Microservice
-    participant Supabase
-    participant PubSub as Cloud Pub/Sub<br/>(topic: calendar-event)
-    participant Notif as Notification Microservice
+---
 
-    Client->>Calendar: POST /calendar-events
-    Calendar->>Supabase: INSERT calendar_events
-    Supabase-->>Calendar: evento creado
-    Calendar->>PubSub: publish(CALENDAR_PET_CREATED | CALENDAR_USER_CREATED)
-    Calendar-->>Client: 201 Created
-    PubSub-->>Notif: pull (sub-notification-calendar)
-    Notif->>Notif: genera y envía notificación
-```
+## Eventos en Pub/Sub
 
-### Contrato del mensaje (`DomainEvent`)
+Calendar es **publisher**: no consume sus propios temas ni la suscripción de notificaciones.
+
+### Temas
+
+| Tema | Eventos |
+|---|---|
+| `calendar-event` | `CALENDAR_PET_CREATED`, `CALENDAR_USER_CREATED`, `CALENDAR_EVENT_UPDATED`, `CALENDAR_EVENT_REMINDER` |
+| `veterinary-appointments` | `APPOINTMENT_REQUESTED`, `CONFIRMED`, `REJECTED`, `RESCHEDULED`, `CANCELLED`, `COMPLETED`, `REMINDER` |
+
+Los eventos de citas solo se publican con `EVENTS_ENABLED=true`. Por defecto están apagados.
+
+### Metadata (versión 1.1)
+
+Desde la versión 1.1, cada mensaje lleva en `metadata`:
+
+| Campo | Valores | Significado |
+|---|---|---|
+| `actorType` | `USER`, `VETERINARY`, `SYSTEM` | Quién originó la acción |
+| `actorId` | UUID o `null` | `sub` del dueño, `vet_id` de la clínica, o `null` en sistema |
+| `originApp` | `MyAnimaLog` o `MyAnimaLogVet` | App de origen (lo calcula el `actorType`) |
+
+### Ejemplo de mensaje de cita
 
 ```json
 {
-  "eventType": "CALENDAR_PET_CREATED",
-  "userId": "uuid",
+  "eventType": "APPOINTMENT_CONFIRMED",
+  "userId": "uuid del dueño o null",
+  "recipient": null,
   "payload": {
-    "eventId": "uuid",
-    "petId": "uuid | undefined",
-    "userId": "uuid",
-    "title": "string",
-    "description": "string | undefined",
-    "eventType": "VET_APPOINTMENT",
-    "startDate": "ISO date",
-    "endDate": "ISO date",
-    "location": "string | undefined",
-    "reminderAt": "ISO date | undefined",
-    "reminderEnabled": true
+    "appointmentId": "uuid",
+    "veterinaryId": "uuid",
+    "veterinaryName": "Patitas suaves",
+    "address": "string | null",
+    "phone": "string | null",
+    "petName": "Toby",
+    "serviceName": "Consulta general",
+    "status": "CONFIRMED",
+    "startsAt": "ISO 8601 UTC",
+    "endsAt": "ISO 8601 UTC",
+    "timezone": "America/Bogota",
+    "cancellationReason": "string | null"
   },
-  "occurredAt": "ISO date"
+  "occurredAt": "ISO 8601",
+  "metadata": {
+    "version": "1.1",
+    "source": "calendar-service",
+    "veterinaryId": "uuid",
+    "correlationId": "uuid",
+    "actorType": "VETERINARY",
+    "actorId": "vet_id",
+    "originApp": "MyAnimaLogVet"
+  }
 }
 ```
 
-| `eventType` (nivel raíz) | Cuándo se publica |
-|---|---|
-| `CALENDAR_PET_CREATED`   | Se crea un evento con `petId` |
-| `CALENDAR_USER_CREATED`  | Se crea un evento sin `petId` |
-| `CALENDAR_EVENT_UPDATED` | Se actualiza cualquier evento |
-| `CALENDAR_EVENT_REMINDER`| El recordatorio de un evento vence |
+### Ejemplo de mensaje de evento de calendario
+
+Los mensajes de `calendar-event` llevan el mismo bloque `metadata` (versión 1.1, `actorType`, `actorId` y `originApp`). Los de creación y actualización van como `USER`; el recordatorio, como `SYSTEM`.
+
+> **Pendiente:** las rutas de `calendar-events` no validan token, así que el `actorId` de esos eventos sale del `userId` del body.
 
 ---
 
 ## Recordatorios automáticos
 
-Cada evento tiene su propio `reminderAt`, elegido libremente por el usuario. Un proceso periódico revisa qué recordatorios ya vencieron y los publica a Pub/Sub, con un límite de **3 intentos** antes de darse por vencido con ese recordatorio.
+Cada evento tiene su `reminderAt`. Un proceso periódico revisa los vencidos y los publica, con un límite de **3 intentos** por recordatorio.
 
-Cómo se dispara ese chequeo depende del entorno de despliegue (ver tabla), controlado por `ENABLE_INTERNAL_REMINDER_CRON`:
+Las citas también tienen su job de recordatorios (`/internal/jobs/appointments/reminders`), que avisa 23–24 horas antes.
+
+Cómo se dispara depende del entorno, controlado por `ENABLE_INTERNAL_REMINDER_CRON`:
 
 | Entorno | Mecanismo | Por qué |
 |---|---|---|
-| Docker / `docker-compose` | Cron en proceso (`node-cron`, cada minuto) | Contenedor persistente — el cron interno es confiable |
-| `next dev` (local) | Cron en proceso | Mismo motivo, proceso de larga duración |
-| Google Cloud Run | **Cloud Scheduler** → `GET /calendar-events/reminders/check` | Cloud Run puede escalar a cero entre requests; un cron en proceso no dispararía de forma confiable |
+| Docker / `docker-compose` | Cron en proceso (`node-cron`, cada minuto) | Contenedor persistente |
+| `npm run dev` | Cron en proceso | Proceso de larga duración |
+| Google Cloud Run | **Cloud Scheduler** → endpoints de recordatorios | Cloud Run puede escalar a cero |
+
+---
+
+## Base de datos
+
+Calendar usa dos tablas en Supabase. No hay carpeta de migraciones en el repo: los cambios se aplican a mano en el dashboard de Supabase.
+
+**`calendar_events`** necesita las columnas de recordatorio, y `pet_id` debe aceptar `null`:
+
+```sql
+ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS reminder_sent boolean NOT NULL DEFAULT false;
+ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS reminder_attempts integer NOT NULL DEFAULT 0;
+ALTER TABLE calendar_events ALTER COLUMN pet_id DROP NOT NULL;
+```
+
+**`appointments`** se crea con el SQL del contrato de citas en `CALENDAR_SERVICE_CHANGES.md` (sección CAL-03).
+
+Si un entorno nuevo falla con `column does not exist` o rechaza eventos sin mascota, casi siempre faltan estas migraciones.
 
 ---
 
@@ -228,8 +307,9 @@ Cómo se dispara ese chequeo depende del entorno de despliegue (ver tabla), cont
 ### Requisitos
 
 - Node.js 22+
-- Un proyecto de [Supabase](https://supabase.com) con la tabla `calendar_events`
-- Un proyecto de Google Cloud con Pub/Sub habilitado (topic + credenciales)
+- Un proyecto de [Supabase](https://supabase.com) con las tablas de la sección anterior
+- Acceso a los servicios de Veterinary y Pets (URL y clave interna)
+- Un proyecto de Google Cloud con Pub/Sub habilitado
 
 ### Instalación
 
@@ -239,16 +319,7 @@ npm install
 
 ### Variables de entorno
 
-Crea `.env.local` en la raíz:
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
-
-GOOGLE_CLOUD_PROJECT=tu-project-id
-PUBSUB_CALENDAR_TOPIC=calendar-event
-ENABLE_INTERNAL_REMINDER_CRON=true
-```
+Crea `.env.local` en la raíz (ver [Variables de entorno](#variables-de-entorno)).
 
 Autenticación con GCP en local: `gcloud auth application-default login`.
 
@@ -258,20 +329,31 @@ Autenticación con GCP en local: `gcloud auth application-default login`.
 npm run dev
 ```
 
-El servicio queda disponible en `http://localhost:3000`.
+El servicio queda disponible en `http://localhost:3001`.
 
 ---
 
 ## Variables de entorno
 
-| Variable | Requerida | Dónde se usa | Descripción |
-|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Build + runtime | URL del proyecto Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Build + runtime | Anon key de Supabase |
-| `GOOGLE_CLOUD_PROJECT` | Sí | Runtime | Project ID de GCP para Pub/Sub |
-| `PUBSUB_CALENDAR_TOPIC` | No (default: `calendar`) | Runtime | Nombre del topic de Pub/Sub |
-| `ENABLE_INTERNAL_REMINDER_CRON` | No (default: deshabilitado) | Runtime | `true` activa el cron en proceso (Docker/local) |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Solo Docker/local | Runtime | Ruta al archivo de credenciales de GCP dentro del contenedor |
+| Variable | Requerida | Descripción |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Sí | URL del proyecto Supabase (también se usa en el build de la imagen) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Anon key de Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Sí | Clave de servicio de Supabase (solo servidor) |
+| `GOOGLE_CLOUD_PROJECT` | Sí | Project ID de GCP |
+| `PUBSUB_CALENDAR_TOPIC` | Sí, en la práctica | Tema de eventos de calendario. Debe ser `calendar-event`. Si falta, el código usa `calendar`, que no es el tema real. |
+| `ENABLE_INTERNAL_REMINDER_CRON` | No | `true` activa el cron en proceso (Docker/local) |
+| `JWT_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE` | Sí | Validación de tokens (JWKS del servicio User) |
+| `INTERNAL_API_KEY` | Sí | Clave de los endpoints internos entre servicios |
+| `VETERINARY_SERVICE_URL` | Sí | URL base de Veterinary |
+| `VETERINARY_TIMEOUT_MS` | No (default: 3000) | Tiempo límite de las llamadas a Veterinary |
+| `PETS_SERVICE_URL` | Sí | URL base de Pets |
+| `PETS_TIMEOUT_MS` | No (default: 3000) | Tiempo límite de las llamadas a Pets |
+| `EVENTS_ENABLED` | No (default: `false`) | `true` publica los eventos de citas |
+| `VET_APPOINTMENTS_TOPIC` | No (default: `veterinary-appointments`) | Tema de eventos de citas |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Solo Docker/local | Ruta a la credencial de GCP dentro del contenedor |
+
+Las variables `SIM_VET_ID`, `SIM_OWNER_USER_ID` y `SIM_CLINIC_USER_ID` ya no se usan.
 
 ---
 
@@ -283,9 +365,9 @@ npm run test:watch    # modo watch
 npm run test:coverage # con reporte de cobertura
 ```
 
-- **81 tests** cubriendo entidades, casos de uso, repositorio y capa de Pub/Sub.
-- **~91% de statements** cubiertos.
-- Mocks manuales para Supabase y para el cliente de Pub/Sub — ningún test toca servicios reales.
+- **42 suites y 463 tests** al momento de esta actualización.
+- Cubren entidades, casos de uso, disponibilidad, adaptadores de Veterinary y Pets, y publicación de eventos.
+- Ningún test llama a servicios reales: usan fakes y `fetch` simulado.
 
 ---
 
@@ -293,45 +375,39 @@ npm run test:coverage # con reporte de cobertura
 
 ### Build
 
+No pases las variables a mano. El build toma las `NEXT_PUBLIC_*` de `.env.local`:
+
 ```bash
-docker build \
-  --build-arg NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL \
-  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPABASE_KEY \
-  -t calendar-microservice .
+docker compose --env-file .env.local build
 ```
 
 ### Run
 
 ```bash
-docker run -d --name calendar-app -p 3001:3000 \
-  --env-file .env.local \
-  -e GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/gcp-key.json \
-  -v /ruta/a/tu/credencial.json:/app/secrets/gcp-key.json:ro \
-  calendar-microservice
-```
-
-### Con docker-compose
-
-```bash
 docker compose --env-file .env.local up -d
 ```
 
+El contenedor queda en `http://localhost:3001`.
+
 La imagen usa un build multi-stage (`deps` → `builder` → `runner`) sobre `node:22-alpine`, con salida `standalone` de Next.js y usuario no-root en runtime.
+
+> **Importante:** si el build falla con `supabaseUrl is required`, falta `NEXT_PUBLIC_SUPABASE_URL` en el build. Usa el comando de arriba, que la toma de `.env.local`.
 
 ---
 
 ## Despliegue en Google Cloud Run
 
-Cloud Run no necesita archivo de credenciales: al service account que le asignes le basta el rol `roles/pubsub.publisher` para autenticarse automáticamente vía Application Default Credentials.
+Cloud Run no necesita archivo de credenciales: la cuenta de servicio asignada necesita `roles/pubsub.publisher` para publicar.
 
 ```bash
 gcloud run deploy calendar-microservice \
-  --image=docker.io/tu-usuario/calendar-microservice:latest \
-  --region=us-central1 \
-  --set-env-vars=GOOGLE_CLOUD_PROJECT=tu-project-id,PUBSUB_CALENDAR_TOPIC=calendar-event,ENABLE_INTERNAL_REMINDER_CRON=false
+  --image=docker.io/tu-usuario/calendar-microservice@sha256:<digest> \
+  --region=us-central1
 ```
 
-Y programa el chequeo de recordatorios con Cloud Scheduler:
+Usa el digest de la imagen, no `:latest`: `gcloud run services update` no vuelve a descargar la imagen de un tag. Sin `--set-env-vars`, el servicio conserva sus variables actuales.
+
+Para los recordatorios de calendario, programa el chequeo con Cloud Scheduler:
 
 ```bash
 gcloud scheduler jobs create http calendar-reminders-check \
@@ -341,30 +417,59 @@ gcloud scheduler jobs create http calendar-reminders-check \
   --location=us-central1
 ```
 
-> **Importante:** `gcloud run services update` no vuelve a descargar la imagen de `:latest`. Para que Cloud Run tome una imagen nueva hace falta `gcloud run deploy --image=...`.
+> **Nota:** el mirror de Docker Hub que usa Cloud Run tarda en sincronizar una imagen recién subida. Si el deploy responde `not found`, espera unos minutos y vuelve a intentarlo.
+
+---
+
+## Documentación relacionada
+
+Los contratos que Calendar cumple están en la carpeta de documentación del equipo:
+
+- `CONTRATOS_COMPARTIDOS.md`: autenticación, formato de error y sobre de eventos.
+- `docs/FASE_5_AGENDA.md`: endpoints internos de Veterinary que usa Calendar (catálogo, horarios, equipo, compartición).
+- `CALENDAR_SERVICE_CHANGES.md`: cambios de Calendar, incluido el esquema de citas (CAL-03).
+- `CALENDAR_EVENTS_FOR_NOTIFICATIONS.md`: temas y suscripciones que consume Notificaciones.
+- `ACTOR_TYPE_EN_EVENTOS.md`: `actorType`, `actorId` y `originApp` en la metadata.
+
+---
+
+## Limitaciones conocidas
+
+- Las rutas de `calendar-events` no validan token: el `userId` viene del body.
+- No se publican eventos de citas para `check-in` ni `no-show`.
+- Un dueño sin cuenta en la app no recibe notificaciones de sus citas.
+- La disponibilidad y los servicios dependen de que Veterinary responda; si no responde, Calendar devuelve `503`.
 
 ---
 
 ## Estructura del proyecto
 
 ```
-app/
-  api/calendar-events/
-    route.ts                     # POST, GET
-    [id]/route.ts                # PUT, DELETE
-    reminders/check/route.ts     # GET — chequeo de recordatorios vencidos
-instrumentation.ts                # arranca el cron interno (si aplica) al boot del server
+app/api/
+  calendar-events/                       # eventos de calendario
+  veterinaries/[veterinaryId]/
+    appointments/                        # agenda y acciones de clínica
+    appointment-requests/                # solicitud del dueño
+    availability/                        # franjas libres (dueño)
+    services/                            # catálogo reservable (dueño)
+  me/appointments/                       # citas del dueño
+  internal/jobs/appointments/reminders/  # job de recordatorios (interno)
+instrumentation.ts                       # cron interno (si aplica)
 
 src/
   domain/
-    entities/CalendarEvent.ts
-    enums/{EventType,PubSubMessageType}.ts
-    interfaces/{ICalendarEventRepository,IEventPublisher}.ts
+    entities/        CalendarEvent, Appointment, Principal, AppointmentEvent
+    services/        availability, eventActor, appointmentEventRouting
+    interfaces/      puertos (repositorios, proveedores, publicadores)
   application/
-    dtos/CalendarEventDTO.ts
-    use-cases/{Create,List,Update,Delete}EventUseCase.ts
-    services/CalendarPubSubService.ts
+    use-cases/       eventos, citas, disponibilidad, catálogo
+    services/        AppointmentNotifier, CalendarPubSubService
   infrastructure/
-    database/supabase/{client,CalendarEventRepository,mappers}.ts
-    pubsub/{client,constants,CalendarEventPublisher,checkDueReminders}.ts
+    veterinary/      VeterinaryClient, VeterinaryDirectory, VeterinaryAccessClient
+    pets/            PetsClient, PetAccessAdapter
+    database/        repositorios de Supabase
+    events/          publicador de citas
+    pubsub/          publicador de eventos de calendario, recordatorios
+    composition/     construcción de dependencias
+    http/            handlers (sin Next), errores y formato de respuesta
 ```
