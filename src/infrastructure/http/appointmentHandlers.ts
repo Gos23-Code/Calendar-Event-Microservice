@@ -10,6 +10,8 @@ import {
   OwnerAppointmentsUseCase,
 } from '@/application/use-cases/AppointmentQueriesUseCase';
 import { SendAppointmentRemindersUseCase } from '@/application/use-cases/SendAppointmentRemindersUseCase';
+import { ListBookableServicesUseCase } from '@/application/use-cases/ListBookableServicesUseCase';
+import { AvailabilityUseCase } from '@/application/use-cases/AvailabilityUseCase';
 import { IPetDirectory } from '@/domain/interfaces/IPetDirectory';
 import { isValidInternalApiKey } from '../auth/internalApiKey';
 import { toErrorResponse } from './errorBody';
@@ -331,6 +333,76 @@ export async function handleOwnerAppointments(
         appointments: views.map((v) => ({
           ...toAppointmentResponse(v.appointment, names.get(v.appointment.petId) ?? null),
           clinicName: v.clinicName,
+        })),
+      },
+    };
+  } catch (error) {
+    return failure(error, req.now);
+  }
+}
+
+export interface ServicesRequest {
+  authorization: string | null | undefined;
+  veterinaryId: string;
+  now: Date;
+}
+
+// GET /api/veterinaries/{veterinaryId}/services (dueño) → 200 { services: [...] }
+export async function handleListBookableServices(
+  req: ServicesRequest,
+  deps: { authenticate: Authenticate; services: ListBookableServicesUseCase }
+): Promise<HttpResult> {
+  try {
+    const principal = await deps.authenticate(req.authorization);
+    const services = await deps.services.execute(principal, req.veterinaryId);
+    return {
+      status: 200,
+      body: {
+        services: services.map((s) => ({
+          id: s.serviceId,
+          name: s.name,
+          durationMinutes: s.durationMinutes,
+          price: s.price,
+        })),
+      },
+    };
+  } catch (error) {
+    return failure(error, req.now);
+  }
+}
+
+export interface AvailabilityRequest {
+  authorization: string | null | undefined;
+  veterinaryId: string;
+  params: URLSearchParams;
+  now: Date;
+}
+
+// GET /api/veterinaries/{veterinaryId}/availability?serviceId=&from=&to= (dueño) → 200 { days: [...] }
+export async function handleAvailability(
+  req: AvailabilityRequest,
+  deps: { authenticate: Authenticate; availability: AvailabilityUseCase }
+): Promise<HttpResult> {
+  try {
+    const principal = await deps.authenticate(req.authorization);
+    const serviceId = requireId(req.params.get('serviceId'), 'serviceId');
+    const days = await deps.availability.execute(principal, {
+      veterinaryId: req.veterinaryId,
+      serviceId,
+      from: req.params.get('from'),
+      to: req.params.get('to'),
+    });
+    return {
+      status: 200,
+      body: {
+        days: days.map((day) => ({
+          date: day.date,
+          slots: day.slots.map((slot) => ({
+            startsAt: slot.startsAt.toISOString(),
+            endsAt: slot.endsAt.toISOString(),
+            employeeId: slot.employeeId,
+            employeeName: slot.employeeName,
+          })),
         })),
       },
     };

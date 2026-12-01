@@ -1,0 +1,84 @@
+
+> calendar-events-app@0.1.0 test
+> jest --coverage --coverageDirectory=reportes-pruebas/coverage --coverageReporters=text --coverageReporters=lcov --coverageReporters=json-summary
+
+-------------------------------------|---------|----------|---------|---------|-----------------------------
+File                                 | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s           
+-------------------------------------|---------|----------|---------|---------|-----------------------------
+All files                            |   93.16 |    84.02 |   93.67 |   93.73 |                             
+ application/services                |     100 |    84.61 |     100 |     100 |                             
+  AppointmentNotifier.ts             |     100 |       90 |     100 |     100 | 65                          
+  CalendarPubSubService.ts           |     100 |    63.63 |     100 |     100 | 7,43-48                     
+  findAvailableSlot.ts               |     100 |    92.85 |     100 |     100 | 49                          
+  validateRange.ts                   |     100 |      100 |     100 |     100 |                             
+ application/use-cases               |   96.73 |    93.25 |     100 |   96.72 |                             
+  AppointmentLifecycleUseCase.ts     |    90.8 |    81.63 |     100 |    90.8 | 139,181,195,208,230,241-244 
+  AppointmentQueriesUseCase.ts       |     100 |      100 |     100 |     100 |                             
+  CreateClinicAppointmentUseCase.ts  |     100 |      100 |     100 |     100 |                             
+  CreateEventUseCase.ts              |     100 |      100 |     100 |     100 |                             
+  DeleteEventUseCase.ts              |     100 |      100 |     100 |     100 |                             
+  ListBookableServicesUseCase.ts     |     100 |      100 |     100 |     100 |                             
+  ListEventsUseCase.ts               |     100 |      100 |     100 |     100 |                             
+  RequestAppointmentUseCase.ts       |    97.5 |    92.85 |     100 |    97.5 | 128                         
+  SendAppointmentRemindersUseCase.ts |     100 |      100 |     100 |     100 |                             
+  UpdateEventUseCase.ts              |     100 |      100 |     100 |     100 |                             
+ application/use-cases/test          |   99.19 |    94.25 |     100 |   99.11 |                             
+  ScheduleRulesFixture.ts            |     100 |      100 |     100 |     100 |                             
+  fakes.ts                           |   98.79 |     93.5 |     100 |   98.64 | 88                          
+ domain/entities                     |   96.87 |     87.5 |     100 |     100 |                             
+  CalendarEvent.ts                   |   96.87 |     87.5 |     100 |     100 | 59-60                       
+ domain/enums                        |     100 |      100 |     100 |     100 |                             
+  AppointmentEventType.ts            |     100 |      100 |     100 |     100 |                             
+  AppointmentOrigin.ts               |     100 |      100 |     100 |     100 |                             
+  AppointmentStatus.ts               |     100 |      100 |     100 |     100 |                             
+  EventType.ts                       |     100 |      100 |     100 |     100 |                             
+  PubSubMessageType.ts               |     100 |      100 |     100 |     100 |                             
+ domain/errors                       |     100 |      100 |     100 |     100 |                             
+  AppError.ts                        |     100 |      100 |     100 |     100 |                             
+ domain/interfaces                   |     100 |      100 |     100 |     100 |                             
+  IAppointmentRepository.ts          |     100 |      100 |     100 |     100 |                             
+ domain/services                     |   98.13 |    94.23 |     100 |   98.05 |                             
+  appointmentEventRouting.ts         |     100 |      100 |     100 |     100 |                             
+  appointmentRules.ts                |     100 |      100 |     100 |     100 |                             
+  appointmentStateMachine.ts         |     100 |      100 |     100 |     100 |                             
+  availability.ts                    |   97.29 |    91.89 |     100 |   97.14 | 87,155                      
+  tenant.ts                          |     100 |      100 |     100 |     100 |                             
+ infrastructure/auth                 |   96.77 |    83.33 |   91.66 |   96.77 |                             
+  claims.ts                          |     100 |      100 |     100 |     100 |                             
+  internalApiKey.ts                  |     100 |    66.66 |     100 |     100 | 7                           
+  jwtVerifier.ts                     |   93.93 |    72.72 |   85.71 |   93.93 | 75-79                       
+ infrastructure/composition          |   86.27 |    33.33 |   66.66 |   87.75 |                             
+  appointmentDependencies.ts         |   86.27 |    33.33 |   66.66 |   87.75 | 22-23,78,83,116-117         
+ infrastructure/config               |     100 |    85.71 |     100 |     100 |                             
+  env.ts                             |     100 |    85.71 |     100 |     100 | 15                          
+ infrastructure/database/supabase    |   57.52 |    45.45 |      64 |   60.19 |                             
+  CalendarEventRepository.ts         |   79.59 |     61.9 |     100 |   85.71 | 58,99,101,109,113,117       
+  SupabaseAppointmentRepository.ts   |   40.35 |     27.5 |   43.75 |   42.59 | 95-105,145-223              
+  client.ts                          |       0 |      100 |     100 |       0 | 1-6                         
+  mappers.ts                         |     100 |       50 |     100 |     100 | 31-34                       
+ infrastructure/events               |     100 |       80 |     100 |     100 |                             
+  PubSubAppointmentPublisher.ts      |     100 |       80 |     100 |     100 | 15                          
+ infrastructure/http                 |   93.63 |    93.82 |   93.33 |   93.24 |                             
+  appointmentHandlers.ts             |   93.24 |    94.28 |   92.85 |   92.85 | 268-272,354-369             
+  errorBody.ts                       |     100 |     90.9 |     100 |     100 | 43                          
+ infrastructure/pets                 |   94.64 |     90.9 |     100 |   94.44 |                             
+  PetAccessAdapter.ts                |     100 |      100 |     100 |     100 |                             
+  PetsClient.ts                      |   93.75 |       90 |     100 |   93.47 | 60,106,114                  
+ infrastructure/pubsub               |     100 |    64.28 |     100 |     100 |                             
+  CalendarEventPublisher.ts          |     100 |      100 |     100 |     100 |                             
+  checkDueReminders.ts               |     100 |    58.33 |     100 |     100 | 17-18,32,51-61              
+  client.ts                          |     100 |      100 |     100 |     100 |                             
+  constants.ts                       |     100 |      100 |     100 |     100 |                             
+ infrastructure/veterinary           |   97.39 |     89.7 |   96.55 |   99.04 |                             
+  VeterinaryAccessClient.ts          |   97.56 |    96.55 |     100 |     100 | 32                          
+  VeterinaryClient.ts                |   93.75 |    89.47 |      80 |   96.55 | 72                          
+  VeterinaryDirectory.ts             |     100 |       80 |     100 |     100 | 64,79-93,116                
+ shared/utils                        |   95.83 |       75 |     100 |   95.65 |                             
+  zonedTime.ts                       |   95.83 |       75 |     100 |   95.65 | 72                          
+-------------------------------------|---------|----------|---------|---------|-----------------------------
+
+Test Suites: 41 passed, 41 total
+Tests:       447 passed, 447 total
+Snapshots:   0 total
+Time:        28.04 s
+Ran all test suites.

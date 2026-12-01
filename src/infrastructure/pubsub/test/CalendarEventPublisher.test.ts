@@ -25,6 +25,7 @@ describe('CalendarEventPublisher', () => {
     userId: 'user-123',
     payload: { title: 'Cita veterinaria' },
     occurredAt: '2026-07-14T10:00:00.000Z',
+    metadata: { version: '1.1', actorType: 'USER', actorId: 'user-123', originApp: 'MyAnimaLog' },
   };
 
   it('should publish a message to the calendar topic', async () => {

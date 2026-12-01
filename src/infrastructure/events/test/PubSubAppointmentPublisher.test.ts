@@ -25,7 +25,7 @@ const MESSAGE: AppointmentEventMessage = {
     cancellationReason: null,
   },
   occurredAt: '2026-12-01T00:00:00.000Z',
-  metadata: { version: '1.0', source: 'calendar-service', veterinaryId: 'vet-1', correlationId: 'c-1' },
+  metadata: { version: '1.1', source: 'calendar-service', veterinaryId: 'vet-1', correlationId: 'c-1', actorType: 'USER', actorId: 'owner-1', originApp: 'MyAnimaLog' },
 };
 
 describe('appointmentsTopicName', () => {

@@ -33,10 +33,6 @@ services:
       VETERINARY_TIMEOUT_MS: ${VETERINARY_TIMEOUT_MS:-}
       EVENTS_ENABLED: ${EVENTS_ENABLED:-false}
       VET_APPOINTMENTS_TOPIC: ${VET_APPOINTMENTS_TOPIC:-veterinary-appointments}
-      # Apuntan la demo de citas a la clínica y cuentas reales de pruebas (ver calendar_appointments-vet.md)
-      SIM_VET_ID: ${SIM_VET_ID:-}
-      SIM_OWNER_USER_ID: ${SIM_OWNER_USER_ID:-}
-      SIM_CLINIC_USER_ID: ${SIM_CLINIC_USER_ID:-}
     volumes:
       - ${GCP_KEY_FILE_PATH}:/app/secrets/gcp-key.json:ro
     networks:

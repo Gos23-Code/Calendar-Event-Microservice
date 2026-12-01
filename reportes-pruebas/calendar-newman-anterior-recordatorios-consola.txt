@@ -1,0 +1,80 @@
+newman
+
+Calendar - Recordatorios de citas (job)
+
+→ 1. Sin clave interna (401 INVALID_INTERNAL_KEY)
+  POST http://localhost:3000/api/internal/jobs/appointments/reminders [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  2. 401
+  3. INVALID_INTERNAL_KEY
+
+→ 2. Con clave interna (200 con el resultado del job)
+  POST http://localhost:3000/api/internal/jobs/appointments/reminders [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  5. 200 OK
+  6⠄ JSONError in test-script
+
+→ 3. Clave incorrecta (401)
+  POST http://localhost:3000/api/internal/jobs/appointments/reminders [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  8. 401
+
+┌─────────────────────────┬──────────┬──────────┐
+│                         │ executed │   failed │
+├─────────────────────────┼──────────┼──────────┤
+│              iterations │        1 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│                requests │        3 │        3 │
+├─────────────────────────┼──────────┼──────────┤
+│            test-scripts │        3 │        1 │
+├─────────────────────────┼──────────┼──────────┤
+│      prerequest-scripts │        0 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│              assertions │        4 │        4 │
+├─────────────────────────┴──────────┴──────────┤
+│ total run duration: 271ms                     │
+├───────────────────────────────────────────────┤
+│ total data received: 0B (approx)              │
+└───────────────────────────────────────────────┘
+
+[31m  # [39m[31m failure        [39m[31m detail                                                       [39m
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 1.  Error                                                                        
+                     connect ECONNREFUSED 127.0.0.1:3000                          
+                     at request                                                   
+                     inside ""                                                    
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 2.  AssertionError  401                                                          
+                     expected PostmanResponse{ …(5) } to have property 'code'     
+                     at assertion:0 in test-script                                
+                     inside "1. Sin clave interna (401 INVALID_INTERNAL_KEY)"     
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 3.  JSONError       INVALID_INTERNAL_KEY                                         
+                     "undefined" is not valid JSON                                
+                     at assertion:1 in test-script                                
+                     inside "1. Sin clave interna (401 INVALID_INTERNAL_KEY)"     
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 4.  Error                                                                        
+                     connect ECONNREFUSED 127.0.0.1:3000                          
+                     at request                                                   
+                     inside ""                                                    
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 5.  AssertionError  200 OK                                                       
+                     expected PostmanResponse{ …(5) } to have property 'code'     
+                     at assertion:0 in test-script                                
+                     inside "2. Con clave interna (200 con el resultado del job)" 
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 6.  JSONError                                                                    
+                     "undefined" is not valid JSON                                
+                     at test-script                                               
+                     inside "2. Con clave interna (200 con el resultado del job)" 
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 7.  Error                                                                        
+                     connect ECONNREFUSED 127.0.0.1:3000                          
+                     at request                                                   
+                     inside ""                                                    
+[90m    [39m[90m                [39m[90m                                                              [39m
+ 8.  AssertionError  401                                                          
+                     expected PostmanResponse{ …(5) } to have property 'code'     
+                     at assertion:0 in test-script                                
+                     inside "3. Clave incorrecta (401)"                           

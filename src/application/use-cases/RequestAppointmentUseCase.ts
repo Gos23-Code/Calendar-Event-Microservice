@@ -7,12 +7,12 @@ import { IAppointmentRepository, AppointmentConflictError } from '@/domain/inter
 import { IClinicConfigProvider } from '@/domain/interfaces/IClinicConfigProvider';
 import { IPetAccessProvider } from '@/domain/interfaces/IPetAccessProvider';
 import { IPetOwnershipProvider } from '@/domain/interfaces/IPetOwnershipProvider';
-import { IPetSharingProvider } from '@/domain/interfaces/IPetSharingProvider';
 import { IScheduleRulesProvider } from '@/domain/interfaces/IScheduleRulesProvider';
 import { IServiceCatalog } from '@/domain/interfaces/IServiceCatalog';
 import { findAvailableSlot } from '@/application/services/findAvailableSlot';
 import { AppointmentNotifier } from '@/application/services/AppointmentNotifier';
 import { AppointmentEventType } from '@/domain/enums/AppointmentEventType';
+import { actorFromPrincipal, EventActor } from '@/domain/services/eventActor';
 
 // Anticipación mínima para reservas desde la app (CAL-04)
 export const APP_MIN_LEAD_MINUTES = 60;
@@ -27,7 +27,6 @@ export interface RequestAppointmentDeps {
   now: () => Date;
   notifier?: AppointmentNotifier; // eventos de cita (Fase 4); opcional
   ownership?: IPetOwnershipProvider; // dueño de la mascota según Pets; opcional (sin él, usa la semilla)
-  sharing?: IPetSharingProvider; // mascota compartida con la clínica según Veterinary; opcional (sin él, usa la semilla)
 }
 
 export interface RequestAppointmentInput {
@@ -69,9 +68,7 @@ export class RequestAppointmentUseCase {
     if (!owns) {
       throw new AppError(403, 'PET_NOT_OWNED', 'La mascota no es tuya');
     }
-    const shared = this.deps.sharing
-      ? await this.deps.sharing.isSharedWithClinic(input.veterinaryId, input.petId)
-      : await this.deps.pets.isSharedWithClinic(input.petId, input.veterinaryId);
+    const shared = await this.deps.pets.isSharedWithClinic(input.petId, input.veterinaryId);
     if (!shared) {
       throw new AppError(403, 'PET_NOT_SHARED', 'La mascota no está compartida con esta clínica');
     }
@@ -80,6 +77,10 @@ export class RequestAppointmentUseCase {
     const service = await this.deps.catalog.get(input.veterinaryId, input.serviceId);
     if (!service) {
       throw new AppError(404, 'SERVICE_NOT_FOUND', 'El servicio no existe en esta clínica');
+    }
+    // El dueño solo reserva servicios activos y que la clínica ofrece en línea.
+    if (!service.active || !service.bookableOnline) {
+      throw new AppError(409, 'SERVICE_NOT_BOOKABLE', 'El servicio no está disponible para reservas en línea');
     }
 
     const slot = await findAvailableSlot(
@@ -133,7 +134,7 @@ export class RequestAppointmentUseCase {
       saved.status === AppointmentStatus.REQUESTED
         ? AppointmentEventType.REQUESTED
         : AppointmentEventType.CONFIRMED;
-    await this.deps.notifier?.notify(eventType, saved, 'OWNER');
+    await this.deps.notifier?.notify(eventType, saved, 'OWNER', actorFromPrincipal(principal));
     return saved;
   }
 }

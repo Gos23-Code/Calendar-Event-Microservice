@@ -11,7 +11,7 @@ import { AccessDecision, IVeterinaryAccess } from '@/domain/interfaces/IVeterina
 import { IPetAccessProvider, PetInfo } from '@/domain/interfaces/IPetAccessProvider';
 import { IServiceCatalog, ServiceInfo } from '@/domain/interfaces/IServiceCatalog';
 import { ActiveAppointment } from '@/domain/services/availability';
-import { SimulatedScheduleRulesProvider } from '@/infrastructure/veterinary/SimulatedScheduleRulesProvider';
+import { ScheduleRulesFixture } from './ScheduleRulesFixture';
 
 export const VET = 'vet-1';
 export const OTHER_VET = 'vet-2';
@@ -25,7 +25,7 @@ export const SERVICE = 'svc-1';
 export const SERVICE_LICENSED = 'svc-cirugia';
 export const SERVICE_BANO = 'svc-bano';
 
-// IDs de empleados de SimulatedScheduleRulesProvider
+// IDs de empleados de ScheduleRulesFixture
 export const LUIS = 'aaaaaaaa-0000-4000-8000-000000000001';
 export const SARA = 'bbbbbbbb-0000-4000-8000-000000000002';
 export const CAMILA = 'cccccccc-0000-4000-8000-000000000003';
@@ -167,6 +167,8 @@ export interface FakeOptions {
   petShared?: boolean;
   access?: Partial<AccessDecision> | null; // decisión de acceso de Veterinary; null = clínica/mascota inexistente
   now?: Date;
+  serviceActive?: boolean; // por defecto true
+  serviceBookableOnline?: boolean; // por defecto true
 }
 
 export const DEFAULT_ACCESS: AccessDecision = {
@@ -189,6 +191,9 @@ export function makeDeps(options: FakeOptions = {}) {
     [PET_NO_APP]: { petId: PET_NO_APP, name: 'Nube', ownerUserId: null },
   };
 
+  const active = options.serviceActive ?? true;
+  const bookableOnline = options.serviceBookableOnline ?? true;
+
   const services: Record<string, ServiceInfo> = {
     [SERVICE]: {
       serviceId: SERVICE,
@@ -196,6 +201,8 @@ export function makeDeps(options: FakeOptions = {}) {
       durationMinutes: 30,
       price: 45000,
       requiresLicense: false,
+      active,
+      bookableOnline,
       eligibleEmployeeIds: [LUIS, SARA],
     },
     [SERVICE_LICENSED]: {
@@ -204,6 +211,8 @@ export function makeDeps(options: FakeOptions = {}) {
       durationMinutes: 30,
       price: 300000,
       requiresLicense: true,
+      active,
+      bookableOnline,
       eligibleEmployeeIds: [LUIS, SARA],
     },
     [SERVICE_BANO]: {
@@ -212,6 +221,8 @@ export function makeDeps(options: FakeOptions = {}) {
       durationMinutes: 60,
       price: 50000,
       requiresLicense: false,
+      active,
+      bookableOnline,
       eligibleEmployeeIds: [CAMILA],
     },
   };
@@ -223,6 +234,9 @@ export function makeDeps(options: FakeOptions = {}) {
   const catalog: IServiceCatalog = {
     get: jest.fn(async (vetId: string, serviceId: string) =>
       vetId === VET ? services[serviceId] ?? null : null
+    ),
+    listBookable: jest.fn(async (vetId: string) =>
+      vetId === VET ? Object.values(services).filter((s) => s.active && s.bookableOnline) : []
     ),
   };
 
@@ -241,7 +255,7 @@ export function makeDeps(options: FakeOptions = {}) {
   let counter = 0;
 
   return {
-    rules: new SimulatedScheduleRulesProvider(),
+    rules: new ScheduleRulesFixture(),
     appointments: repo,
     catalog,
     pets: petAccess,

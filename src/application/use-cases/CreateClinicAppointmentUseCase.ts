@@ -13,6 +13,7 @@ import { assertSameVeterinary } from '@/domain/services/tenant';
 import { findAvailableSlot } from '@/application/services/findAvailableSlot';
 import { AppointmentNotifier } from '@/application/services/AppointmentNotifier';
 import { AppointmentEventType } from '@/domain/enums/AppointmentEventType';
+import { actorFromPrincipal, EventActor } from '@/domain/services/eventActor';
 
 export const APPOINTMENT_MANAGE = 'APPOINTMENT_MANAGE';
 
@@ -71,6 +72,10 @@ export class CreateClinicAppointmentUseCase {
     const service = await this.deps.catalog.get(input.veterinaryId, input.serviceId);
     if (!service) {
       throw new AppError(404, 'SERVICE_NOT_FOUND', 'El servicio no existe en esta clínica');
+    }
+    // La clínica puede agendar cualquier servicio activo, aunque no esté marcado para reserva en línea.
+    if (!service.active) {
+      throw new AppError(409, 'SERVICE_INACTIVE', 'El servicio está desactivado');
     }
 
     // Licencia exigida por el catálogo de Veterinary (CONTRATOS_COMPARTIDOS.md, 1.3)
@@ -131,7 +136,7 @@ export class CreateClinicAppointmentUseCase {
     }
 
     // La clínica crea la cita ya confirmada: avisa al dueño (si tiene app)
-    await this.deps.notifier?.notify(AppointmentEventType.CONFIRMED, saved);
+    await this.deps.notifier?.notify(AppointmentEventType.CONFIRMED, saved, undefined, actorFromPrincipal(principal));
     return saved;
   }
 }

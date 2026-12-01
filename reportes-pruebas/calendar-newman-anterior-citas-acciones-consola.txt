@@ -1,0 +1,217 @@
+newman
+
+Calendar - Citas: acciones y consultas
+
+□ 3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID)
+└ 3.1 Agenda del día (GET, guarda una cita)
+  GET http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments?from=2026-12-07T05:00:00.000Z&to=2026-12-08T05:00:00.000Z [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  2. 200 OK
+  3⠄ JSONError in test-script
+
+└ 3.2 Confirmar (PATCH confirm)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//confirm [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  5. 200
+  6. CONFIRMED
+
+└ 3.3 Rechazar sin motivo (400 VALIDATION_ERROR)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//reject [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  8. 400
+  9. VALIDATION_ERROR
+
+└ 3.4 Check-in (PATCH check-in)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//check-in [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 11. 200 o 409 si la cita no estaba confirmada
+
+└ 3.5 Acción desconocida (404 ACTION_NOT_FOUND)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//volar [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 13. 404
+ 14. ACTION_NOT_FOUND
+
+□ 4. Dueño (se puede probar en local)
+└ 4.1 Mis citas (GET /me/appointments, guarda una cita propia)
+  GET http://localhost:3000/api/me/appointments?from=2026-12-07T05:00:00.000Z&to=2026-12-08T05:00:00.000Z [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 16. 200 OK
+ 17⠄ JSONError in test-script
+
+└ 4.2 Reprogramar a 11:00 Bogotá (PATCH reschedule)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//reschedule [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 19. 200 o 409 si la franja está ocupada
+
+└ 4.3 Cancelar con motivo (PATCH cancel)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//cancel [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 21. 200 o 409 si ya venció el plazo de 24 h
+
+└ 4.4 No asistió con token de dueño (403 CLINIC_TOKEN_REQUIRED)
+  PATCH http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments//no-show [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 23. 403
+ 24. CLINIC_TOKEN_REQUIRED
+
+└ 4.5 Agenda con token de dueño (403 CLINIC_TOKEN_REQUIRED)
+  GET http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments?from=2026-12-07T05:00:00.000Z&to=2026-12-08T05:00:00.000Z [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 26. 403
+ 27. CLINIC_TOKEN_REQUIRED
+
+┌─────────────────────────┬──────────┬──────────┐
+│                         │ executed │   failed │
+├─────────────────────────┼──────────┼──────────┤
+│              iterations │        1 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│                requests │       10 │       10 │
+├─────────────────────────┼──────────┼──────────┤
+│            test-scripts │       10 │        2 │
+├─────────────────────────┼──────────┼──────────┤
+│      prerequest-scripts │        0 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│              assertions │       15 │       15 │
+├─────────────────────────┴──────────┴──────────┤
+│ total run duration: 895ms                     │
+├───────────────────────────────────────────────┤
+│ total data received: 0B (approx)              │
+└───────────────────────────────────────────────┘
+
+[31m   # [39m[31m failure        [39m[31m detail                                                                                                          [39m
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 01.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 02.  AssertionError  200 OK                                                                                                          
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.1 Agenda del día (GET, guarda una cita)"      
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 03.  JSONError                                                                                                                       
+                      "undefined" is not valid JSON                                                                                   
+                      at test-script                                                                                                  
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.1 Agenda del día (GET, guarda una cita)"      
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 04.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 05.  AssertionError  200                                                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.2 Confirmar (PATCH confirm)"                  
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 06.  JSONError       CONFIRMED                                                                                                       
+                      "undefined" is not valid JSON                                                                                   
+                      at assertion:1 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.2 Confirmar (PATCH confirm)"                  
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 07.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 08.  AssertionError  400                                                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.3 Rechazar sin motivo (400 VALIDATION_ERROR)" 
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 09.  JSONError       VALIDATION_ERROR                                                                                                
+                      "undefined" is not valid JSON                                                                                   
+                      at assertion:1 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.3 Rechazar sin motivo (400 VALIDATION_ERROR)" 
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 10.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 11.  AssertionError  200 o 409 si la cita no estaba confirmada                                                                       
+                      expected [ 200, 409 ] to include undefined                                                                      
+                      at assertion:0 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.4 Check-in (PATCH check-in)"                  
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 12.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 13.  AssertionError  404                                                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.5 Acción desconocida (404 ACTION_NOT_FOUND)"  
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 14.  JSONError       ACTION_NOT_FOUND                                                                                                
+                      "undefined" is not valid JSON                                                                                   
+                      at assertion:1 in test-script                                                                                   
+                      inside "3. Clínica (requiere Veterinary y SIM_CLINIC_USER_ID) / 3.5 Acción desconocida (404 ACTION_NOT_FOUND)"  
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 15.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 16.  AssertionError  200 OK                                                                                                          
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.1 Mis citas (GET /me/appointments, guarda una cita propia)"     
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 17.  JSONError                                                                                                                       
+                      "undefined" is not valid JSON                                                                                   
+                      at test-script                                                                                                  
+                      inside "4. Dueño (se puede probar en local) / 4.1 Mis citas (GET /me/appointments, guarda una cita propia)"     
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 18.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 19.  AssertionError  200 o 409 si la franja está ocupada                                                                             
+                      expected [ 200, 409 ] to include undefined                                                                      
+                      at assertion:0 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.2 Reprogramar a 11:00 Bogotá (PATCH reschedule)"                
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 20.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 21.  AssertionError  200 o 409 si ya venció el plazo de 24 h                                                                         
+                      expected [ 200, 409 ] to include undefined                                                                      
+                      at assertion:0 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.3 Cancelar con motivo (PATCH cancel)"                           
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 22.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 23.  AssertionError  403                                                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.4 No asistió con token de dueño (403 CLINIC_TOKEN_REQUIRED)"    
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 24.  JSONError       CLINIC_TOKEN_REQUIRED                                                                                           
+                      "undefined" is not valid JSON                                                                                   
+                      at assertion:1 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.4 No asistió con token de dueño (403 CLINIC_TOKEN_REQUIRED)"    
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 25.  Error                                                                                                                           
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                             
+                      at request                                                                                                      
+                      inside ""                                                                                                       
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 26.  AssertionError  403                                                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                        
+                      at assertion:0 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.5 Agenda con token de dueño (403 CLINIC_TOKEN_REQUIRED)"        
+[90m     [39m[90m                [39m[90m                                                                                                                 [39m
+ 27.  JSONError       CLINIC_TOKEN_REQUIRED                                                                                           
+                      "undefined" is not valid JSON                                                                                   
+                      at assertion:1 in test-script                                                                                   
+                      inside "4. Dueño (se puede probar en local) / 4.5 Agenda con token de dueño (403 CLINIC_TOKEN_REQUIRED)"        

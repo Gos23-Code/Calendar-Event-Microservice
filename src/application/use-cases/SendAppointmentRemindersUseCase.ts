@@ -1,6 +1,7 @@
 import { AppointmentEventType } from '@/domain/enums/AppointmentEventType';
 import { IAppointmentRepository } from '@/domain/interfaces/IAppointmentRepository';
 import { AppointmentNotifier } from '@/application/services/AppointmentNotifier';
+import { SYSTEM_ACTOR } from '@/domain/services/eventActor';
 
 // Recordatorios de citas (CAL-06): citas CONFIRMED que empiezan en 23–24 h.
 // Pensado para correr cada hora. Como cada cita cae en una sola ventana de 1 h,
@@ -43,7 +44,7 @@ export class SendAppointmentRemindersUseCase {
     let failed = 0;
 
     for (const appointment of due) {
-      const outcome = await this.deps.notifier.notify(AppointmentEventType.REMINDER, appointment);
+      const outcome = await this.deps.notifier.notify(AppointmentEventType.REMINDER, appointment, undefined, SYSTEM_ACTOR);
       if (outcome === 'SENT') {
         // Solo se marca si el evento salió: si falló, no se pierde el recordatorio sin dejar rastro.
         await this.deps.appointments.markReminderSent(appointment.id, now);

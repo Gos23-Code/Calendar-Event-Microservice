@@ -2,6 +2,7 @@ import { CalendarEvent } from '@/domain/entities/CalendarEvent';
 import { IEventPublisher } from '@/domain/interfaces/IEventPublisher';
 import { PubSubMessageType } from '@/domain/enums/PubSubMessageType';
 import { CalendarEventPublisher } from '@/infrastructure/pubsub/CalendarEventPublisher';
+import { originAppFor, SYSTEM_ACTOR } from '@/domain/services/eventActor';
 
 export class CalendarPubSubService {
   constructor(private publisher: IEventPublisher = new CalendarEventPublisher()) {}
@@ -12,6 +13,7 @@ export class CalendarPubSubService {
       userId: event.userId,
       payload: this.toPayload(event),
       occurredAt: new Date().toISOString(),
+      metadata: { version: '1.1', actorType: 'USER', actorId: event.userId, originApp: originAppFor({ type: 'USER', id: event.userId }) },
     });
   }
 
@@ -21,6 +23,7 @@ export class CalendarPubSubService {
       userId: event.userId,
       payload: this.toPayload(event),
       occurredAt: new Date().toISOString(),
+      metadata: { version: '1.1', actorType: 'USER', actorId: event.userId, originApp: originAppFor({ type: 'USER', id: event.userId }) },
     });
   }
 
@@ -30,6 +33,7 @@ export class CalendarPubSubService {
       userId: event.userId,
       payload: this.toPayload(event),
       occurredAt: new Date().toISOString(),
+      metadata: { version: '1.1', actorType: SYSTEM_ACTOR.type, actorId: SYSTEM_ACTOR.id, originApp: originAppFor(SYSTEM_ACTOR) },
     });
   }
 

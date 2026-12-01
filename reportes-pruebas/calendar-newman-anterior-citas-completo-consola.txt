@@ -1,0 +1,360 @@
+newman
+
+Calendar - Citas (completo)
+
+□ 0. Auth (servicio User)
+└ 0.1 JWKS (verifica que el servicio User responde)
+  GET https://user-microservice-pets-20369076707.us-central1.run.app/.well-known/jwks.json [200 OK, 748B, 344ms]
+  √  200 OK
+  √  Tiene llaves RS256
+
+└ 0.2 Login dueño (obtiene ownerToken)
+  POST https://user-microservice-pets-20369076707.us-central1.run.app//auth/local [400 Bad Request, 611B, 171ms]
+  1. Login OK
+  2. Respuesta con token
+
+└ 0.3 Login empleado de clínica (obtiene clinicBaseToken)
+  POST https://user-microservice-pets-20369076707.us-central1.run.app//auth/local [400 Bad Request, 588B, 153ms]
+  3. Login OK
+
+└ 0.4 Contexto de clínica (obtiene clinicToken con vet_id)
+  POST https://user-microservice-pets-20369076707.us-central1.run.app/auth/context/veterinary/11111111-1111-4111-8111-111111111111 [403 Forbidden, 574B, 135ms]
+  4. Contexto OK
+
+□ 1. Citas - dueño (solo Supabase + token)
+└ 1.1 Solicitud OK (201, REQUESTED con Dr. Luis)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  6. 201 Created
+  7⠄ JSONError in test-script
+
+└ 1.2 Misma franja otra vez (201, asignada a Dra. Sara)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  9. 201 Created
+ 10. Asignada a Dra. Sara
+
+└ 1.3 Baño y corte solo con Camila (201)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 12. 201 Created
+ 13. Solo Camila es elegible para el baño
+ 14. Duración 60 min
+
+└ 1.4 Menos de 1 hora de anticipación (409 SLOT_UNAVAILABLE)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 16. 409
+ 17. SLOT_UNAVAILABLE
+
+└ 1.5 Sin token (401 MISSING_TOKEN)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 19. 401
+ 20. MISSING_TOKEN
+
+└ 1.6 Mascota sin dueño con app (403 PET_NOT_OWNED)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 22. 403
+ 23. PET_NOT_OWNED
+
+└ 1.7 Cuerpo sin serviceId (400 VALIDATION_ERROR)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 25. 400
+ 26. VALIDATION_ERROR
+
+└ 1.8 Token de clínica en ruta de dueño (403 OWNER_TOKEN_REQUIRED)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointment-requests [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 28. 403
+ 29. OWNER_TOKEN_REQUIRED
+
+□ 2. Citas - clínica (requiere datos en Veterinary)
+└ 2.1 Crear cita confirmada (201 CONFIRMED)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 31. 201 Created
+ 32. CONFIRMED y origen CLINIC
+
+└ 2.2 Empleado no elegible para el servicio (409 EMPLOYEE_NOT_ELIGIBLE)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 34. 409
+ 35. EMPLOYEE_NOT_ELIGIBLE
+
+└ 2.3 Token de otra clínica (403 TENANT_MISMATCH)
+  POST http://localhost:3000/api/veterinaries/22222222-2222-4222-8222-222222222299/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 37. 403
+ 38. TENANT_MISMATCH
+
+└ 2.4 Token de dueño en ruta de clínica (403 CLINIC_TOKEN_REQUIRED)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 40. 403
+ 41. CLINIC_TOKEN_REQUIRED
+
+└ 2.5 Sin token (401)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 43. 401
+
+└ 2.6 Cuerpo sin employeeId (400 VALIDATION_ERROR)
+  POST http://localhost:3000/api/veterinaries/11111111-1111-4111-8111-111111111111/appointments [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 45. 400
+ 46. VALIDATION_ERROR
+
+┌─────────────────────────┬────────────────────┬────────────────────┐
+│                         │           executed │             failed │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              iterations │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│                requests │                 18 │                 14 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│            test-scripts │                 18 │                  1 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│      prerequest-scripts │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              assertions │                 33 │                 31 │
+├─────────────────────────┴────────────────────┴────────────────────┤
+│ total run duration: 2.2s                                          │
+├───────────────────────────────────────────────────────────────────┤
+│ total data received: 931B (approx)                                │
+├───────────────────────────────────────────────────────────────────┤
+│ average response time: 200ms [min: 135ms, max: 344ms, s.d.: 83ms] │
+└───────────────────────────────────────────────────────────────────┘
+
+[31m   # [39m[31m failure        [39m[31m detail                                                                                                                             [39m
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 01.  AssertionError  Login OK                                                                                                                           
+                      expected response to have status code 200 but got 400                                                                              
+                      at assertion:0 in test-script                                                                                                      
+                      inside "0. Auth (servicio User) / 0.2 Login dueño (obtiene ownerToken)"                                                            
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 02.  AssertionError  Respuesta con token                                                                                                                
+                      claves: status,message,errors,timestamp: expected undefined to be a string                                                         
+                      at assertion:1 in test-script                                                                                                      
+                      inside "0. Auth (servicio User) / 0.2 Login dueño (obtiene ownerToken)"                                                            
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 03.  AssertionError  Login OK                                                                                                                           
+                      expected response to have status code 200 but got 400                                                                              
+                      at assertion:0 in test-script                                                                                                      
+                      inside "0. Auth (servicio User) / 0.3 Login empleado de clínica (obtiene clinicBaseToken)"                                         
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 04.  AssertionError  Contexto OK                                                                                                                        
+                      expected response to have status code 200 but got 403                                                                              
+                      at assertion:0 in test-script                                                                                                      
+                      inside "0. Auth (servicio User) / 0.4 Contexto de clínica (obtiene clinicToken con vet_id)"                                        
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 05.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 06.  AssertionError  201 Created                                                                                                                        
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.1 Solicitud OK (201, REQUESTED con Dr. Luis)"                                 
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 07.  JSONError                                                                                                                                          
+                      "undefined" is not valid JSON                                                                                                      
+                      at test-script                                                                                                                     
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.1 Solicitud OK (201, REQUESTED con Dr. Luis)"                                 
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 08.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 09.  AssertionError  201 Created                                                                                                                        
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.2 Misma franja otra vez (201, asignada a Dra. Sara)"                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 10.  JSONError       Asignada a Dra. Sara                                                                                                               
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.2 Misma franja otra vez (201, asignada a Dra. Sara)"                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 11.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 12.  AssertionError  201 Created                                                                                                                        
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.3 Baño y corte solo con Camila (201)"                                         
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 13.  JSONError       Solo Camila es elegible para el baño                                                                                               
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.3 Baño y corte solo con Camila (201)"                                         
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 14.  JSONError       Duración 60 min                                                                                                                    
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:2 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.3 Baño y corte solo con Camila (201)"                                         
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 15.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 16.  AssertionError  409                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.4 Menos de 1 hora de anticipación (409 SLOT_UNAVAILABLE)"                     
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 17.  JSONError       SLOT_UNAVAILABLE                                                                                                                   
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.4 Menos de 1 hora de anticipación (409 SLOT_UNAVAILABLE)"                     
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 18.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 19.  AssertionError  401                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.5 Sin token (401 MISSING_TOKEN)"                                              
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 20.  JSONError       MISSING_TOKEN                                                                                                                      
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.5 Sin token (401 MISSING_TOKEN)"                                              
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 21.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 22.  AssertionError  403                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.6 Mascota sin dueño con app (403 PET_NOT_OWNED)"                              
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 23.  JSONError       PET_NOT_OWNED                                                                                                                      
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.6 Mascota sin dueño con app (403 PET_NOT_OWNED)"                              
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 24.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 25.  AssertionError  400                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.7 Cuerpo sin serviceId (400 VALIDATION_ERROR)"                                
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 26.  JSONError       VALIDATION_ERROR                                                                                                                   
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.7 Cuerpo sin serviceId (400 VALIDATION_ERROR)"                                
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 27.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 28.  AssertionError  403                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.8 Token de clínica en ruta de dueño (403 OWNER_TOKEN_REQUIRED)"               
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 29.  JSONError       OWNER_TOKEN_REQUIRED                                                                                                               
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "1. Citas - dueño (solo Supabase + token) / 1.8 Token de clínica en ruta de dueño (403 OWNER_TOKEN_REQUIRED)"               
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 30.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 31.  AssertionError  201 Created                                                                                                                        
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.1 Crear cita confirmada (201 CONFIRMED)"                             
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 32.  JSONError       CONFIRMED y origen CLINIC                                                                                                          
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.1 Crear cita confirmada (201 CONFIRMED)"                             
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 33.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 34.  AssertionError  409                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.2 Empleado no elegible para el servicio (409 EMPLOYEE_NOT_ELIGIBLE)" 
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 35.  JSONError       EMPLOYEE_NOT_ELIGIBLE                                                                                                              
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.2 Empleado no elegible para el servicio (409 EMPLOYEE_NOT_ELIGIBLE)" 
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 36.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 37.  AssertionError  403                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.3 Token de otra clínica (403 TENANT_MISMATCH)"                       
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 38.  JSONError       TENANT_MISMATCH                                                                                                                    
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.3 Token de otra clínica (403 TENANT_MISMATCH)"                       
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 39.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 40.  AssertionError  403                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.4 Token de dueño en ruta de clínica (403 CLINIC_TOKEN_REQUIRED)"     
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 41.  JSONError       CLINIC_TOKEN_REQUIRED                                                                                                              
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.4 Token de dueño en ruta de clínica (403 CLINIC_TOKEN_REQUIRED)"     
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 42.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 43.  AssertionError  401                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.5 Sin token (401)"                                                   
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 44.  Error                                                                                                                                              
+                      connect ECONNREFUSED 127.0.0.1:3000                                                                                                
+                      at request                                                                                                                         
+                      inside ""                                                                                                                          
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 45.  AssertionError  400                                                                                                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                                                                           
+                      at assertion:0 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.6 Cuerpo sin employeeId (400 VALIDATION_ERROR)"                      
+[90m     [39m[90m                [39m[90m                                                                                                                                    [39m
+ 46.  JSONError       VALIDATION_ERROR                                                                                                                   
+                      "undefined" is not valid JSON                                                                                                      
+                      at assertion:1 in test-script                                                                                                      
+                      inside "2. Citas - clínica (requiere datos en Veterinary) / 2.6 Cuerpo sin employeeId (400 VALIDATION_ERROR)"                      

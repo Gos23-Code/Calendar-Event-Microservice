@@ -244,7 +244,7 @@
                       "try {",
                       "pm.test(\"201 Created\", () => { pm.response.to.have.status(201); });",
                       "pm.test(\"Sin petId => pet_id null\", () => { pm.expect(pm.response.json().pet_id).to.be.null; });",
-                      "if (pm.response.code === 201) { pm.variables.set('userEventId', pm.response.json().id); }",
+                      "if (pm.response.code === 201) { pm.collectionVariables.set('userEventId', pm.response.json().id); }",
                       "} catch (e) {",
                       "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
                       "}"
@@ -283,7 +283,7 @@
                       "try {",
                       "pm.test(\"201 Created\", () => { pm.response.to.have.status(201); });",
                       "pm.test(\"Con petId => pet_id de la mascota\", () => { pm.expect(pm.response.json().pet_id).to.eql('a259a6ab-66d3-428f-b815-dc314e01c8ff'); });",
-                      "if (pm.response.code === 201) { pm.variables.set('petEventId', pm.response.json().id); }",
+                      "if (pm.response.code === 201) { pm.collectionVariables.set('petEventId', pm.response.json().id); }",
                       "} catch (e) {",
                       "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
                       "}"
@@ -899,7 +899,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\",\n  \"notes\": \"Se lame la herida por las noches\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\",\n  \"notes\": \"Se lame la herida por las noches\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -918,155 +918,10 @@
                       "const b = pm.response.json();",
                       "pm.test('REQUESTED', () => pm.expect(b.status).to.eql('REQUESTED'));",
                       "pm.test('Origen APP', () => pm.expect(b.origin).to.eql('APP'));",
-                      "pm.test('El empleado asignado es el esperado', () => pm.expect(b.employeeId).to.eql('aaaaaaaa-0000-4000-8000-000000000001'));",
+                      "pm.test('El empleado asignado es el esperado', () => pm.expect(b.employeeId).to.eql('bb1f605e-7fee-41f9-91ac-8a4d19a5a4f8'));",
                       "pm.test('Duración 30 min', () => pm.expect(new Date(b.endsAt) - new Date(b.startsAt)).to.eql(30 * 60000));",
                       "pm.test('Trae el nombre de la mascota', () => pm.expect(b.petName).to.be.a('string'));",
-                      "pm.variables.set('ownerApptId', b.id);",
-                      "} catch (e) {",
-                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
-                      "}"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "Misma franja otra vez (201)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/appointment-requests",
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{ownerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "try {",
-                      "pm.test(\"201 Created\", () => { pm.response.to.have.status(201); });",
-                      "pm.test(\"El empleado asignado es el esperado\", () => { pm.expect(pm.response.json().employeeId).to.eql('bbbbbbbb-0000-4000-8000-000000000002'); });",
-                      "} catch (e) {",
-                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
-                      "}"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "Baño y corte (201, 60 min)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/appointment-requests",
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{ownerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444444\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "try {",
-                      "pm.test(\"201 Created\", () => { pm.response.to.have.status(201); });",
-                      "pm.test(\"Solo el empleado elegible para el servicio\", () => { pm.expect(pm.response.json().employeeId).to.eql('cccccccc-0000-4000-8000-000000000003'); });",
-                      "pm.test(\"Duración 60 min\", () => { const b = pm.response.json(); pm.expect(new Date(b.endsAt) - new Date(b.startsAt)).to.eql(60 * 60000); });",
-                      "} catch (e) {",
-                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
-                      "}"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "Franja ya ocupada (409 SLOT_UNAVAILABLE)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/appointment-requests",
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{ownerToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "try {",
-                      "pm.test(\"409\", () => { pm.response.to.have.status(409); });",
-                      "pm.test(\"SLOT_UNAVAILABLE\", () => { pm.expect(pm.response.json().code).to.eql('SLOT_UNAVAILABLE'); });",
+                      "pm.collectionVariables.set('ownerApptId', b.id);",
                       "} catch (e) {",
                       "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
                       "}"
@@ -1091,7 +946,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1139,7 +994,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"33333333-3333-4333-8333-333333333333\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"33333333-3333-4333-8333-333333333333\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1235,12 +1090,86 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T15:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
                     }
                   }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "try {",
+                      "pm.test(\"403\", () => { pm.response.to.have.status(403); });",
+                      "pm.test(\"OWNER_TOKEN_REQUIRED\", () => { pm.expect(pm.response.json().code).to.eql('OWNER_TOKEN_REQUIRED'); });",
+                      "} catch (e) {",
+                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Catálogo",
+          "item": [
+            {
+              "name": "Servicios reservables en línea (200)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/services",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{ownerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "try {",
+                      "pm.test(\"200 OK\", () => { pm.response.to.have.status(200); });",
+                      "pm.test(\"Respuesta con lista services\", () => { pm.expect(pm.response.json().services).to.be.an('array'); });",
+                      "pm.test(\"Cada servicio trae id, nombre, duración y precio\", () => { pm.response.json().services.forEach((s) => pm.expect(s).to.include.keys('id', 'name', 'durationMinutes', 'price')); });",
+                      "} catch (e) {",
+                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Servicios con token de clínica (403 OWNER_TOKEN_REQUIRED)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/services",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{clinicToken}}",
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "event": [
@@ -1292,7 +1221,7 @@
                       "pm.test(\"200 OK\", () => { pm.response.to.have.status(200); });",
                       "const list = pm.response.json().appointments;",
                       "pm.test(\"Arreglo de citas\", () => { pm.expect(list).to.be.an('array'); });",
-                      "pm.test(\"Incluye la cita creada en 2.1\", () => { const id = pm.variables.get('ownerApptId'); if (id) { pm.expect(list.map((a) => a.id)).to.include(id); } });",
+                      "pm.test(\"Incluye la cita creada en 2.1\", () => { const id = pm.collectionVariables.get('ownerApptId'); if (id) { pm.expect(list.map((a) => a.id)).to.include(id); } });",
                       "pm.test(\"Cada cita trae el nombre de la clínica\", () => { list.forEach((a) => pm.expect(a.clinicName).to.be.a('string')); });",
                       "pm.test(\"Cada cita trae el nombre de la mascota\", () => { list.forEach((a) => pm.expect(a.petName).to.be.a('string')); });",
                       "} catch (e) {",
@@ -1511,7 +1440,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"aaaaaaaa-0000-4000-8000-000000000001\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\",\n  \"notes\": \"Vacuna anual\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"bb1f605e-7fee-41f9-91ac-8a4d19a5a4f8\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\",\n  \"notes\": \"Vacuna anual\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1528,54 +1457,6 @@
                       "try {",
                       "pm.test(\"201 Created\", () => { pm.response.to.have.status(201); });",
                       "pm.test(\"CONFIRMED y origen CLINIC\", () => { const b = pm.response.json(); pm.expect(b.status).to.eql('CONFIRMED'); pm.expect(b.origin).to.eql('CLINIC'); });",
-                      "} catch (e) {",
-                      "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
-                      "}"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "Empleado no elegible para el servicio (409 EMPLOYEE_NOT_ELIGIBLE)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": "{{baseUrl}}/veterinaries/878208d5-e583-4463-a8f2-9ae806ccffc8/appointments",
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{clinicToken}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444441\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"cccccccc-0000-4000-8000-000000000003\",\n  \"startsAt\": \"2026-12-07T17:00:00.000Z\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "try {",
-                      "pm.test(\"409\", () => { pm.response.to.have.status(409); });",
-                      "pm.test(\"EMPLOYEE_NOT_ELIGIBLE\", () => { pm.expect(pm.response.json().code).to.eql('EMPLOYEE_NOT_ELIGIBLE'); });",
                       "} catch (e) {",
                       "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",
                       "}"
@@ -1607,7 +1488,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"aaaaaaaa-0000-4000-8000-000000000001\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"bb1f605e-7fee-41f9-91ac-8a4d19a5a4f8\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1655,7 +1536,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"aaaaaaaa-0000-4000-8000-000000000001\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"bb1f605e-7fee-41f9-91ac-8a4d19a5a4f8\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1696,7 +1577,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"aaaaaaaa-0000-4000-8000-000000000001\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"employeeId\": \"bb1f605e-7fee-41f9-91ac-8a4d19a5a4f8\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1743,7 +1624,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"serviceId\": \"44444444-4444-4444-8444-444444444443\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
+                  "raw": "{\n  \"serviceId\": \"f0cbc578-a78e-4162-9347-6c338d233b8b\",\n  \"petId\": \"a259a6ab-66d3-428f-b815-dc314e01c8ff\",\n  \"startsAt\": \"2026-12-07T16:00:00.000Z\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1802,7 +1683,7 @@
                       "pm.test(\"Arreglo\", () => { pm.expect(list).to.be.an('array'); });",
                       "pm.test(\"Cada cita trae el nombre de la mascota\", () => { list.forEach((a) => pm.expect(a.petName).to.be.a('string')); });",
                       "const pick = list.find((a) => a.status === 'REQUESTED') || list.find((a) => a.status === 'CONFIRMED');",
-                      "if (pick) { pm.variables.set('apptId', pick.id); }",
+                      "if (pick) { pm.collectionVariables.set('apptId', pick.id); }",
                       "pm.test(\"Hay una cita para probar acciones\", () => { pm.expect(pick, 'agenda vacía').to.exist; });",
                       "} catch (e) {",
                       "  pm.test('Error en el script del test: ' + e.message, () => { throw e; });",

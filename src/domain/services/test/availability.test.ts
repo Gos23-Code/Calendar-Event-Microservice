@@ -252,3 +252,29 @@ describe('computeAvailability', () => {
     });
   });
 });
+
+describe('horario partido (dos tramos el mismo día)', () => {
+  const TWO_SHIFTS = [
+    { weekday: 1, open: '08:00', close: '12:00' },
+    { weekday: 1, open: '14:00', close: '18:00' },
+  ];
+  const rules = {
+    timezone: 'America/Bogota',
+    businessHours: TWO_SHIFTS,
+    employees: [{ employeeId: 'e1', employeeName: 'Ana', hours: TWO_SHIFTS }],
+    blocks: [],
+  };
+
+  it('ofrece franjas en ambos tramos (mañana y tarde), no solo en el primero', () => {
+    const slots = computeAvailability(
+      { date: '2026-12-07', durationMinutes: 30, now: new Date('2026-12-01T00:00:00Z'), minLeadMinutes: 0 },
+      rules,
+      []
+    );
+    const starts = slots.map((s) => s.startsAt.toISOString());
+
+    expect(slots).toHaveLength(16); // 8 de mañana + 8 de tarde
+    expect(starts).toContain('2026-12-07T19:00:00.000Z'); // 14:00 Bogotá
+    expect(starts).not.toContain('2026-12-07T17:00:00.000Z'); // 12:00 Bogotá (descanso)
+  });
+});

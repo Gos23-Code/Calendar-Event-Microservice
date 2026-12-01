@@ -1,3 +1,4 @@
+import { SYSTEM_ACTOR } from '@/domain/services/eventActor';
 import { AppointmentEventMessage } from '@/domain/entities/AppointmentEvent';
 import { AppointmentEventType } from '@/domain/enums/AppointmentEventType';
 import { IAppointmentEventPublisher } from '@/domain/interfaces/IAppointmentEventPublisher';
@@ -31,7 +32,7 @@ function notifierWith(publisher: IAppointmentEventPublisher, enabled = true) {
 describe('AppointmentNotifier', () => {
   it('con EVENTS_ENABLED apagado no publica nada', async () => {
     const publisher = new RecordingPublisher();
-    const outcome = await notifierWith(publisher, false).notify(AppointmentEventType.CONFIRMED, makeRecord());
+    const outcome = await notifierWith(publisher, false).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR);
 
     expect(outcome).toBe('DISABLED');
     expect(publisher.messages).toHaveLength(0);
@@ -39,7 +40,7 @@ describe('AppointmentNotifier', () => {
 
   it('evento para el dueño: userId del dueño y sin recipient', async () => {
     const publisher = new RecordingPublisher();
-    const outcome = await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord());
+    const outcome = await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR);
 
     expect(outcome).toBe('SENT');
     expect(publisher.messages[0]).toMatchObject({
@@ -51,7 +52,7 @@ describe('AppointmentNotifier', () => {
 
   it('evento para la clínica (REQUESTED): userId null y recipient con el contacto de la clínica', async () => {
     const publisher = new RecordingPublisher();
-    await notifierWith(publisher).notify(AppointmentEventType.REQUESTED, makeRecord());
+    await notifierWith(publisher).notify(AppointmentEventType.REQUESTED, makeRecord(), undefined, SYSTEM_ACTOR);
 
     expect(publisher.messages[0].userId).toBeNull();
     expect(publisher.messages[0].recipient).toEqual({
@@ -63,7 +64,7 @@ describe('AppointmentNotifier', () => {
 
   it('el payload trae todo lo que la notificación necesita sin llamar a otro servicio', async () => {
     const publisher = new RecordingPublisher();
-    await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord());
+    await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR);
 
     expect(publisher.messages[0].payload).toEqual({
       appointmentId: 'existing-1',
@@ -83,15 +84,32 @@ describe('AppointmentNotifier', () => {
 
   it('el sobre trae metadata: versión, origen, clínica y correlationId', async () => {
     const publisher = new RecordingPublisher();
-    await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord());
+    await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR);
 
     expect(publisher.messages[0].metadata).toEqual({
-      version: '1.0',
+      version: '1.1',
       source: 'calendar-service',
       veterinaryId: VET,
       correlationId: 'corr-1',
+      actorType: 'SYSTEM',
+      actorId: null,
+      originApp: 'MyAnimaLog',
     });
     expect(publisher.messages[0].occurredAt).toBe(NOW.toISOString());
+  });
+
+  it('el actor de la clínica viaja en metadata.actorType y actorId (vet_id)', async () => {
+    const publisher = new RecordingPublisher();
+    await notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, {
+      type: 'VETERINARY',
+      id: VET,
+    });
+
+    expect(publisher.messages[0].metadata).toMatchObject({
+      actorType: 'VETERINARY',
+      actorId: VET,
+      originApp: 'MyAnimaLogVet',
+    });
   });
 
   it('dueño sin app: se omite, sin publicar y sin error', async () => {
@@ -99,7 +117,7 @@ describe('AppointmentNotifier', () => {
     const outcome = await notifierWith(publisher).notify(
       AppointmentEventType.CONFIRMED,
       makeRecord({ ownerUserId: null, petId: PET_NO_APP })
-    );
+    , undefined, SYSTEM_ACTOR);
 
     expect(outcome).toBe('SKIPPED');
     expect(publisher.messages).toHaveLength(0);
@@ -107,14 +125,14 @@ describe('AppointmentNotifier', () => {
 
   it('cancelación del dueño: el evento va a la clínica', async () => {
     const publisher = new RecordingPublisher();
-    await notifierWith(publisher).notify(AppointmentEventType.CANCELLED, makeRecord(), 'OWNER');
+    await notifierWith(publisher).notify(AppointmentEventType.CANCELLED, makeRecord(), 'OWNER', SYSTEM_ACTOR);
     expect(publisher.messages[0].userId).toBeNull();
     expect(publisher.messages[0].recipient?.name).toBe('Clínica Patitas');
   });
 
   it('cancelación de la clínica: el evento va al dueño', async () => {
     const publisher = new RecordingPublisher();
-    await notifierWith(publisher).notify(AppointmentEventType.CANCELLED, makeRecord(), 'CLINIC');
+    await notifierWith(publisher).notify(AppointmentEventType.CANCELLED, makeRecord(), 'CLINIC', SYSTEM_ACTOR);
     expect(publisher.messages[0].userId).toBe(OWNER);
   });
 
@@ -123,7 +141,7 @@ describe('AppointmentNotifier', () => {
     publisher.fail = true;
 
     await expect(
-      notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord())
+      notifierWith(publisher).notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR)
     ).resolves.toBe('FAILED');
   });
 
@@ -137,6 +155,6 @@ describe('AppointmentNotifier', () => {
       now: () => NOW,
       enabled: true,
     });
-    await expect(notifier.notify(AppointmentEventType.CONFIRMED, makeRecord())).resolves.toBe('SKIPPED');
+    await expect(notifier.notify(AppointmentEventType.CONFIRMED, makeRecord(), undefined, SYSTEM_ACTOR)).resolves.toBe('SKIPPED');
   });
 });

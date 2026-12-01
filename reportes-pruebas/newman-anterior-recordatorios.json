@@ -1,0 +1,2142 @@
+{
+  "collection": {
+    "_": {
+      "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+    },
+    "item": [
+      {
+        "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+        "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+        "request": {
+          "url": {
+            "path": [
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('401', () => pm.response.to.have.status(401));",
+                "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+              ],
+              "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+        "name": "2. Con clave interna (200 con el resultado del job)",
+        "request": {
+          "url": {
+            "path": [
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": "{{internalApiKey}}"
+            }
+          ],
+          "method": "POST"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const b = pm.response.json();",
+                "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+              ],
+              "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+            }
+          }
+        ]
+      },
+      {
+        "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+        "name": "3. Clave incorrecta (401)",
+        "request": {
+          "url": {
+            "path": [
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "{{baseUrl}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": "clave-que-no-es"
+            }
+          ],
+          "method": "POST"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('401', () => pm.response.to.have.status(401));"
+              ],
+              "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [
+      {
+        "type": "any",
+        "value": "http://localhost:3000/api",
+        "key": "baseUrl"
+      },
+      {
+        "description": {
+          "content": "Igual a INTERNAL_API_KEY de .env.local.",
+          "type": "text/plain"
+        },
+        "type": "any",
+        "value": "",
+        "key": "internalApiKey"
+      }
+    ],
+    "info": {
+      "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+      "name": "Calendar - Recordatorios de citas (job)",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+      "description": {
+        "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+        "type": "text/plain"
+      }
+    }
+  },
+  "environment": {
+    "_": {
+      "postman_variable_scope": "environment",
+      "postman_exported_at": "2026-11-10T00:00:00.000Z",
+      "postman_exported_using": "Postman"
+    },
+    "id": "3f8a9d1e-2b4c-4e7f-8a6d-5c9b0e1f2a3d",
+    "name": "Calendar - Local",
+    "values": [
+      {
+        "type": "any",
+        "value": "http://localhost:3000/api",
+        "key": "baseUrl"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "userId"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "otherUserId"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "petId"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "userEventId"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "petEventId"
+      }
+    ]
+  },
+  "globals": {
+    "id": "91b94cae-427f-44da-b54d-de001e269342",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 3,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 3,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequests": {
+        "total": 3,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 3,
+        "pending": 0,
+        "failed": 3
+      },
+      "tests": {
+        "total": 3,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 4,
+        "pending": 0,
+        "failed": 4
+      },
+      "testScripts": {
+        "total": 3,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequestScripts": {
+        "total": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 0,
+      "responseMin": 0,
+      "responseMax": 0,
+      "responseSd": 0,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1795486383255,
+      "completed": 1795486383526
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 3,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "aa1a1421-6e12-4549-ac9a-902b35dcfa55",
+          "httpRequestId": "2effc6af-0899-4a75-87ca-c123d4617e3b"
+        },
+        "item": {
+          "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+          "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                ],
+                "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "3000",
+            "path": [
+              "api",
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "e8db1748-bc1b-4bee-b5d1-26d3b042ea86",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:3000",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "POST"
+        },
+        "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+        "requestError": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000
+        },
+        "assertions": [
+          {
+            "assertion": "401",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 0,
+              "test": "401",
+              "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+              "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:1)"
+            }
+          },
+          {
+            "assertion": "INVALID_INTERNAL_KEY",
+            "skipped": false,
+            "error": {
+              "name": "JSONError",
+              "index": 1,
+              "test": "INVALID_INTERNAL_KEY",
+              "message": "\"undefined\" is not valid JSON",
+              "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:2:1)"
+            }
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "5a42bbe0-f8c6-4a14-ab47-1b10285d90df",
+          "length": 3,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "d8797a69-1152-43e3-b053-1535ff5966e7"
+        },
+        "item": {
+          "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+          "name": "2. Con clave interna (200 con el resultado del job)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "{{internalApiKey}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                  "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                ],
+                "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "3000",
+            "path": [
+              "api",
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": ""
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "76a8e2ce-92a2-4d93-a547-76f85a63e0c0",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:3000",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "POST"
+        },
+        "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+        "requestError": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000
+        },
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 0,
+              "test": "200 OK",
+              "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+              "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:2)"
+            }
+          }
+        ],
+        "testScript": [
+          {
+            "error": {
+              "type": "Error",
+              "name": "JSONError",
+              "message": "\"undefined\" is not valid JSON",
+              "checksum": "4db15f4d7d3ae61b799898db95379b99",
+              "id": "f9a68942-ede9-417e-8a10-7ab66f37900c",
+              "timestamp": 1795486383422,
+              "stacktrace": []
+            }
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "fab30712-07c6-4650-8f29-0f28f4b7a07b",
+          "length": 3,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "6085d43b-eba9-4c87-a64f-6e8d0012ade7"
+        },
+        "item": {
+          "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+          "name": "3. Clave incorrecta (401)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "clave-que-no-es"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ],
+                "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "3000",
+            "path": [
+              "api",
+              "internal",
+              "jobs",
+              "appointments",
+              "reminders"
+            ],
+            "host": [
+              "localhost"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": "clave-que-no-es"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "7e64142d-d7b4-4915-8528-f7d8fb937414",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "localhost:3000",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "POST"
+        },
+        "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+        "requestError": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000
+        },
+        "assertions": [
+          {
+            "assertion": "401",
+            "skipped": false,
+            "error": {
+              "name": "AssertionError",
+              "index": 0,
+              "test": "401",
+              "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+              "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:3)"
+            }
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 0
+    },
+    "failures": [
+      {
+        "error": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000,
+          "name": "Error",
+          "message": "connect ECONNREFUSED 127.0.0.1:3000",
+          "stack": "Error: connect ECONNREFUSED 127.0.0.1:3000\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1634:16)",
+          "checksum": "6bd649008fc499f3280553d345f2ca3f",
+          "id": "759b94fb-c006-4b98-b042-533484b73083",
+          "timestamp": 1795486383325,
+          "stacktrace": [
+            {
+              "fileName": "node:net",
+              "lineNumber": 1634,
+              "functionName": "TCPConnectWrap.afterConnect [as oncomplete]",
+              "typeName": "TCPConnectWrap",
+              "methodName": "afterConnect [as oncomplete]",
+              "columnNumber": 16,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+          "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+          "request": {
+            "url": {
+              "protocol": "http",
+              "port": "3000",
+              "path": [
+                "api",
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "localhost"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.39.1",
+                "system": true
+              },
+              {
+                "key": "Accept",
+                "value": "*/*",
+                "system": true
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache",
+                "system": true
+              },
+              {
+                "key": "Postman-Token",
+                "value": "e8db1748-bc1b-4bee-b5d1-26d3b042ea86",
+                "system": true
+              },
+              {
+                "key": "Host",
+                "value": "localhost:3000",
+                "system": true
+              },
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate, br",
+                "system": true
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive",
+                "system": true
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                ]
+              }
+            }
+          ]
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 3,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "aa1a1421-6e12-4549-ac9a-902b35dcfa55",
+          "httpRequestId": "2effc6af-0899-4a75-87ca-c123d4617e3b"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 0,
+          "test": "401",
+          "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+          "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:1)",
+          "checksum": "dc69717b0b0f58201e53cbd718eeca48",
+          "id": "59cbf0af-0174-4e10-ac1c-ca2f5713da88",
+          "timestamp": 1795486383342,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 1,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:0 in test-script",
+        "source": {
+          "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+          "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                ],
+                "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+          },
+          "item": [
+            {
+              "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+              "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                    ],
+                    "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+              "name": "2. Con clave interna (200 con el resultado del job)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "{{internalApiKey}}"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                      "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                    ],
+                    "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+              "name": "3. Clave incorrecta (401)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "clave-que-no-es"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));"
+                    ],
+                    "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "http://localhost:3000/api",
+              "key": "baseUrl"
+            },
+            {
+              "description": {
+                "content": "Igual a INTERNAL_API_KEY de .env.local.",
+                "type": "text/plain"
+              },
+              "type": "any",
+              "value": "",
+              "key": "internalApiKey"
+            }
+          ],
+          "info": {
+            "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+            "name": "Calendar - Recordatorios de citas (job)",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": {
+              "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+              "type": "text/plain"
+            }
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 3,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "aa1a1421-6e12-4549-ac9a-902b35dcfa55",
+          "httpRequestId": "2effc6af-0899-4a75-87ca-c123d4617e3b",
+          "scriptId": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+          "execution": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+        }
+      },
+      {
+        "error": {
+          "name": "JSONError",
+          "index": 1,
+          "test": "INVALID_INTERNAL_KEY",
+          "message": "\"undefined\" is not valid JSON",
+          "stack": "JSONError: \"undefined\" is not valid JSON\n   at Object.eval sandbox-script.js:2:1)",
+          "checksum": "7f19b29b2ead8774bfc45a81b59f8501",
+          "id": "911397b2-4c7f-422c-ab04-08762ade8474",
+          "timestamp": 1795486383344,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 2,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 1,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:1 in test-script",
+        "source": {
+          "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+          "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                ],
+                "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+          },
+          "item": [
+            {
+              "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+              "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                    ],
+                    "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+              "name": "2. Con clave interna (200 con el resultado del job)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "{{internalApiKey}}"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                      "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                    ],
+                    "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+              "name": "3. Clave incorrecta (401)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "clave-que-no-es"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));"
+                    ],
+                    "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "http://localhost:3000/api",
+              "key": "baseUrl"
+            },
+            {
+              "description": {
+                "content": "Igual a INTERNAL_API_KEY de .env.local.",
+                "type": "text/plain"
+              },
+              "type": "any",
+              "value": "",
+              "key": "internalApiKey"
+            }
+          ],
+          "info": {
+            "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+            "name": "Calendar - Recordatorios de citas (job)",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": {
+              "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+              "type": "text/plain"
+            }
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 3,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "aa1a1421-6e12-4549-ac9a-902b35dcfa55",
+          "httpRequestId": "2effc6af-0899-4a75-87ca-c123d4617e3b",
+          "scriptId": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+          "execution": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+        }
+      },
+      {
+        "error": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000,
+          "name": "Error",
+          "message": "connect ECONNREFUSED 127.0.0.1:3000",
+          "stack": "Error: connect ECONNREFUSED 127.0.0.1:3000\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1634:16)",
+          "checksum": "6bd649008fc499f3280553d345f2ca3f",
+          "id": "75de0de9-1286-4257-a2da-f45adb63b759",
+          "timestamp": 1795486383405,
+          "stacktrace": [
+            {
+              "fileName": "node:net",
+              "lineNumber": 1634,
+              "functionName": "TCPConnectWrap.afterConnect [as oncomplete]",
+              "typeName": "TCPConnectWrap",
+              "methodName": "afterConnect [as oncomplete]",
+              "columnNumber": 16,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+          "name": "2. Con clave interna (200 con el resultado del job)",
+          "request": {
+            "url": {
+              "protocol": "http",
+              "port": "3000",
+              "path": [
+                "api",
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "localhost"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": ""
+              },
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.39.1",
+                "system": true
+              },
+              {
+                "key": "Accept",
+                "value": "*/*",
+                "system": true
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache",
+                "system": true
+              },
+              {
+                "key": "Postman-Token",
+                "value": "76a8e2ce-92a2-4d93-a547-76f85a63e0c0",
+                "system": true
+              },
+              {
+                "key": "Host",
+                "value": "localhost:3000",
+                "system": true
+              },
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate, br",
+                "system": true
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive",
+                "system": true
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                  "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                ]
+              }
+            }
+          ]
+        },
+        "cursor": {
+          "ref": "5a42bbe0-f8c6-4a14-ab47-1b10285d90df",
+          "length": 3,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "d8797a69-1152-43e3-b053-1535ff5966e7"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 0,
+          "test": "200 OK",
+          "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+          "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:2)",
+          "checksum": "e774858da2c505cdafecc718cd4b5398",
+          "id": "4ce30866-192e-41ad-a5ee-c2895c559aa3",
+          "timestamp": 1795486383420,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 1,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 2,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:0 in test-script",
+        "source": {
+          "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+          "name": "2. Con clave interna (200 con el resultado del job)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "{{internalApiKey}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                  "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                ],
+                "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+          },
+          "item": [
+            {
+              "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+              "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                    ],
+                    "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+              "name": "2. Con clave interna (200 con el resultado del job)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "{{internalApiKey}}"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                      "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                    ],
+                    "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+              "name": "3. Clave incorrecta (401)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "clave-que-no-es"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));"
+                    ],
+                    "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "http://localhost:3000/api",
+              "key": "baseUrl"
+            },
+            {
+              "description": {
+                "content": "Igual a INTERNAL_API_KEY de .env.local.",
+                "type": "text/plain"
+              },
+              "type": "any",
+              "value": "",
+              "key": "internalApiKey"
+            }
+          ],
+          "info": {
+            "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+            "name": "Calendar - Recordatorios de citas (job)",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": {
+              "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+              "type": "text/plain"
+            }
+          }
+        },
+        "cursor": {
+          "ref": "5a42bbe0-f8c6-4a14-ab47-1b10285d90df",
+          "length": 3,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "d8797a69-1152-43e3-b053-1535ff5966e7",
+          "scriptId": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+          "execution": "f5377d90-89ab-4a37-99c2-c04591fded24"
+        }
+      },
+      {
+        "error": {
+          "type": "Error",
+          "name": "JSONError",
+          "message": "\"undefined\" is not valid JSON",
+          "checksum": "4db15f4d7d3ae61b799898db95379b99",
+          "id": "f9a68942-ede9-417e-8a10-7ab66f37900c",
+          "timestamp": 1795486383422,
+          "stacktrace": []
+        },
+        "at": "test-script",
+        "source": {
+          "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+          "name": "2. Con clave interna (200 con el resultado del job)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "{{internalApiKey}}"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                  "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                ],
+                "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+          },
+          "item": [
+            {
+              "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+              "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                    ],
+                    "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+              "name": "2. Con clave interna (200 con el resultado del job)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "{{internalApiKey}}"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                      "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                    ],
+                    "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+              "name": "3. Clave incorrecta (401)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "clave-que-no-es"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));"
+                    ],
+                    "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "http://localhost:3000/api",
+              "key": "baseUrl"
+            },
+            {
+              "description": {
+                "content": "Igual a INTERNAL_API_KEY de .env.local.",
+                "type": "text/plain"
+              },
+              "type": "any",
+              "value": "",
+              "key": "internalApiKey"
+            }
+          ],
+          "info": {
+            "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+            "name": "Calendar - Recordatorios de citas (job)",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": {
+              "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+              "type": "text/plain"
+            }
+          }
+        },
+        "cursor": {
+          "ref": "5a42bbe0-f8c6-4a14-ab47-1b10285d90df",
+          "length": 3,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "d8797a69-1152-43e3-b053-1535ff5966e7",
+          "scriptId": "5d87441a-34d9-4ee3-a4db-fc7df5725153"
+        }
+      },
+      {
+        "error": {
+          "errno": -4078,
+          "code": "ECONNREFUSED",
+          "syscall": "connect",
+          "address": "127.0.0.1",
+          "port": 3000,
+          "name": "Error",
+          "message": "connect ECONNREFUSED 127.0.0.1:3000",
+          "stack": "Error: connect ECONNREFUSED 127.0.0.1:3000\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1634:16)",
+          "checksum": "6bd649008fc499f3280553d345f2ca3f",
+          "id": "8572aff1-99ed-4232-8982-2e4c1f3ebd38",
+          "timestamp": 1795486383499,
+          "stacktrace": [
+            {
+              "fileName": "node:net",
+              "lineNumber": 1634,
+              "functionName": "TCPConnectWrap.afterConnect [as oncomplete]",
+              "typeName": "TCPConnectWrap",
+              "methodName": "afterConnect [as oncomplete]",
+              "columnNumber": 16,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+          "name": "3. Clave incorrecta (401)",
+          "request": {
+            "url": {
+              "protocol": "http",
+              "port": "3000",
+              "path": [
+                "api",
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "localhost"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "clave-que-no-es"
+              },
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.39.1",
+                "system": true
+              },
+              {
+                "key": "Accept",
+                "value": "*/*",
+                "system": true
+              },
+              {
+                "key": "Cache-Control",
+                "value": "no-cache",
+                "system": true
+              },
+              {
+                "key": "Postman-Token",
+                "value": "7e64142d-d7b4-4915-8528-f7d8fb937414",
+                "system": true
+              },
+              {
+                "key": "Host",
+                "value": "localhost:3000",
+                "system": true
+              },
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate, br",
+                "system": true
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive",
+                "system": true
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        "cursor": {
+          "ref": "fab30712-07c6-4650-8f29-0f28f4b7a07b",
+          "length": 3,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "6085d43b-eba9-4c87-a64f-6e8d0012ade7"
+        }
+      },
+      {
+        "error": {
+          "name": "AssertionError",
+          "index": 0,
+          "test": "401",
+          "message": "expected PostmanResponse{ …(5) } to have property 'code'",
+          "stack": "AssertionError: expected PostmanResponse{ …(5) } to have property 'code'\n   at Object.eval sandbox-script.js:1:3)",
+          "checksum": "d0fd7e26eb284d5c6567394bd89d5b37",
+          "id": "2441fd6a-7a89-454e-8853-bbb0c039953c",
+          "timestamp": 1795486383503,
+          "stacktrace": [
+            {
+              "fileName": "sandbox-script.js",
+              "lineNumber": 1,
+              "functionName": "Object.eval",
+              "typeName": "Object",
+              "methodName": "eval",
+              "columnNumber": 3,
+              "native": false
+            }
+          ]
+        },
+        "at": "assertion:0 in test-script",
+        "source": {
+          "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+          "name": "3. Clave incorrecta (401)",
+          "request": {
+            "url": {
+              "path": [
+                "internal",
+                "jobs",
+                "appointments",
+                "reminders"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "clave-que-no-es"
+              }
+            ],
+            "method": "POST"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ],
+                "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c"
+          },
+          "item": [
+            {
+              "id": "6106c950-27d7-4b35-8df2-61dff2b619c1",
+              "name": "1. Sin clave interna (401 INVALID_INTERNAL_KEY)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3bc5008a-543d-4c1a-a0e7-b0825bba78ea",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('INVALID_INTERNAL_KEY', () => pm.expect(pm.response.json().code).to.eql('INVALID_INTERNAL_KEY'));"
+                    ],
+                    "_lastExecutionId": "ec0f3b5a-f2e2-4e94-93db-66f117a7eb3a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6a50c67f-79ef-4b74-bc3a-c458a91abc65",
+              "name": "2. Con clave interna (200 con el resultado del job)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "{{internalApiKey}}"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "5d87441a-34d9-4ee3-a4db-fc7df5725153",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                      "const b = pm.response.json();",
+                      "pm.test('Resultado con enabled, checked, sent, skipped y failed', () => pm.expect(b).to.have.all.keys('enabled', 'checked', 'sent', 'skipped', 'failed'));",
+                      "pm.test('Con EVENTS_ENABLED apagado no revisa ni envía nada', () => { if (!b.enabled) { pm.expect(b.sent).to.eql(0); } });"
+                    ],
+                    "_lastExecutionId": "f5377d90-89ab-4a37-99c2-c04591fded24"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "5542a526-70c9-46d7-aa1c-eddb14c41f89",
+              "name": "3. Clave incorrecta (401)",
+              "request": {
+                "url": {
+                  "path": [
+                    "internal",
+                    "jobs",
+                    "appointments",
+                    "reminders"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "X-Internal-Api-Key",
+                    "value": "clave-que-no-es"
+                  }
+                ],
+                "method": "POST"
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));"
+                    ],
+                    "_lastExecutionId": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "http://localhost:3000/api",
+              "key": "baseUrl"
+            },
+            {
+              "description": {
+                "content": "Igual a INTERNAL_API_KEY de .env.local.",
+                "type": "text/plain"
+              },
+              "type": "any",
+              "value": "",
+              "key": "internalApiKey"
+            }
+          ],
+          "info": {
+            "_postman_id": "e4f5a6b7-d8e9-4f0a-9b1c-2d3e4f5a6b7c",
+            "name": "Calendar - Recordatorios de citas (job)",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+            "description": {
+              "content": "Job interno de recordatorios de citas (Fase 4). Solo lo llama el scheduler, con la clave interna.\n\nAntes de correr:\n- Llena la variable internalApiKey con el valor de INTERNAL_API_KEY de .env.local.\n- Local: EVENTS_ENABLED no está en true, así que el job responde enabled: false y no publica nada. Es lo esperado en local.\n- Para ver recordatorios salir: EVENTS_ENABLED=true y VET_APPOINTMENTS_TOPIC en .env.local, y citas CONFIRMED que empiecen entre 23 y 24 h. Eso publica en Pub/Sub de verdad: no lo hagas en un entorno compartido.\n\nEl job es idempotente: correrlo dos veces no repite recordatorios (reminder_sent_at).",
+              "type": "text/plain"
+            }
+          }
+        },
+        "cursor": {
+          "ref": "fab30712-07c6-4650-8f29-0f28f4b7a07b",
+          "length": 3,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "6085d43b-eba9-4c87-a64f-6e8d0012ade7",
+          "scriptId": "2ccb88aa-1e70-471e-8435-f57f9539ab81",
+          "execution": "aabd290c-fc21-4f6c-8286-b9b9d20d8064"
+        }
+      }
+    ],
+    "error": null
+  }
+}

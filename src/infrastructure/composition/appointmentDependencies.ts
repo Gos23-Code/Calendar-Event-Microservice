@@ -3,11 +3,17 @@ import { readRequiredEnv } from '../config/env';
 import { createJwtVerifier, getJwtVerifierConfig } from '../auth/jwtVerifier';
 import { getInternalApiKey } from '../auth/internalApiKey';
 import { SupabaseAppointmentRepository } from '../database/supabase/SupabaseAppointmentRepository';
-import { SimulatedScheduleRulesProvider } from '../veterinary/SimulatedScheduleRulesProvider';
 import { VeterinaryAccessClient } from '../veterinary/VeterinaryAccessClient';
+import { VeterinaryClient } from '../veterinary/VeterinaryClient';
+import {
+  VeterinaryClinicConfigProvider,
+  VeterinaryScheduleRulesProvider,
+  VeterinaryServiceCatalog,
+  VeterinaryStaffDirectory,
+} from '../veterinary/VeterinaryDirectory';
 import { PetsClient } from '../pets/PetsClient';
+import { PetAccessAdapter } from '../pets/PetAccessAdapter';
 import { IPetDirectory } from '@/domain/interfaces/IPetDirectory';
-import { VeterinarySharingChecker } from '../veterinary/VeterinarySharingChecker';
 
 // Timeout opcional por variable de entorno (ms). Sin valor válido, cada cliente usa su default (3 s,
 // el del contrato). Sirve para entornos con Cloud Run en escala a cero, donde el arranque en frío tarda más.
@@ -16,13 +22,6 @@ function optionalTimeoutMs(value: string | undefined): number | undefined {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
-import {
-  SimulatedClinicConfigProvider,
-  SimulatedPetAccessProvider,
-  SimulatedServiceCatalog,
-} from '../veterinary/simulated/SimulatedVeterinaryDirectory';
-import { SimulatedStaffDirectory } from '../veterinary/simulated/SimulatedStaffDirectory';
-import { loadSimulatedSeed } from '../veterinary/simulated/simulatedSeed';
 import { PubSubAppointmentPublisher, appointmentsTopicName } from '../events/PubSubAppointmentPublisher';
 import { pubSubClient } from '../pubsub/client';
 import { CreateClinicAppointmentUseCase } from '@/application/use-cases/CreateClinicAppointmentUseCase';
@@ -32,6 +31,8 @@ import {
   ClinicAgendaUseCase,
   OwnerAppointmentsUseCase,
 } from '@/application/use-cases/AppointmentQueriesUseCase';
+import { ListBookableServicesUseCase } from '@/application/use-cases/ListBookableServicesUseCase';
+import { AvailabilityUseCase } from '@/application/use-cases/AvailabilityUseCase';
 import { SendAppointmentRemindersUseCase } from '@/application/use-cases/SendAppointmentRemindersUseCase';
 import { AppointmentNotifier } from '@/application/services/AppointmentNotifier';
 import { IAppointmentEventPublisher } from '@/domain/interfaces/IAppointmentEventPublisher';
@@ -49,6 +50,8 @@ export interface AppointmentHttpDeps {
   lifecycle: AppointmentLifecycleUseCase;
   agenda: ClinicAgendaUseCase;
   owner: OwnerAppointmentsUseCase;
+  services: ListBookableServicesUseCase;
+  availability: AvailabilityUseCase;
   reminders: SendAppointmentRemindersUseCase;
   internalApiKey: string;
   petDirectory: IPetDirectory; // nombres de mascotas desde Pets (petName en cada cita)
@@ -92,15 +95,26 @@ export function getAppointmentHttpDeps(env: Record<string, string | undefined> =
   if (cached) return cached;
 
   const db = createServiceSupabaseClient(env);
-  const seed = loadSimulatedSeed(env);
   const internalApiKey = getInternalApiKey(env);
 
+  const vet = new VeterinaryClient({
+    baseUrl: readRequiredEnv('VETERINARY_SERVICE_URL', env),
+    apiKey: internalApiKey,
+    timeoutMs: optionalTimeoutMs(env.VETERINARY_TIMEOUT_MS),
+  });
+
+  const pets = new PetsClient({
+    baseUrl: readRequiredEnv('PETS_SERVICE_URL', env),
+    apiKey: internalApiKey,
+    timeoutMs: optionalTimeoutMs(env.PETS_TIMEOUT_MS),
+  });
+
   const shared = {
-    rules: new SimulatedScheduleRulesProvider(),
+    rules: new VeterinaryScheduleRulesProvider(vet),
     appointments: new SupabaseAppointmentRepository(db),
-    catalog: new SimulatedServiceCatalog(seed),
-    pets: new SimulatedPetAccessProvider(seed),
-    clinicConfig: new SimulatedClinicConfigProvider(seed),
+    catalog: new VeterinaryServiceCatalog(vet),
+    pets: new PetAccessAdapter(pets, vet),
+    clinicConfig: new VeterinaryClinicConfigProvider(vet),
     newId: () => crypto.randomUUID(),
     now: () => new Date(),
   };
@@ -111,18 +125,7 @@ export function getAppointmentHttpDeps(env: Record<string, string | undefined> =
     timeoutMs: optionalTimeoutMs(env.VETERINARY_TIMEOUT_MS),
   });
 
-  // Compartición con la clínica: provisional, vía Veterinary con un empleado activo como sonda (SIM_CLINIC_USER_ID).
-  const sharing = env.SIM_CLINIC_USER_ID
-    ? new VeterinarySharingChecker(access, env.SIM_CLINIC_USER_ID)
-    : undefined;
-
-  const pets = new PetsClient({
-    baseUrl: readRequiredEnv('PETS_SERVICE_URL', env),
-    apiKey: internalApiKey,
-    timeoutMs: optionalTimeoutMs(env.PETS_TIMEOUT_MS),
-  });
-
-  const staff = new SimulatedStaffDirectory(seed);
+  const staff = new VeterinaryStaffDirectory(vet);
 
   const notifier = new AppointmentNotifier({
     publisher: buildPublisher(env),
@@ -136,7 +139,7 @@ export function getAppointmentHttpDeps(env: Record<string, string | undefined> =
   cached = {
     authenticate: createJwtVerifier(getJwtVerifierConfig(env)),
     clinicUseCase: new CreateClinicAppointmentUseCase({ ...shared, access, notifier }),
-    requestUseCase: new RequestAppointmentUseCase({ ...shared, notifier, ownership: pets, sharing }),
+    requestUseCase: new RequestAppointmentUseCase({ ...shared, notifier, ownership: pets }),
     lifecycle: new AppointmentLifecycleUseCase({
       appointments: shared.appointments,
       access,
@@ -148,6 +151,14 @@ export function getAppointmentHttpDeps(env: Record<string, string | undefined> =
     }),
     agenda: new ClinicAgendaUseCase({ appointments: shared.appointments, staff }),
     owner: new OwnerAppointmentsUseCase({ appointments: shared.appointments, clinicConfig: shared.clinicConfig }),
+    services: new ListBookableServicesUseCase({ clinicConfig: shared.clinicConfig, catalog: shared.catalog }),
+    availability: new AvailabilityUseCase({
+      clinicConfig: shared.clinicConfig,
+      catalog: shared.catalog,
+      rules: shared.rules,
+      appointments: shared.appointments,
+      now: shared.now,
+    }),
     reminders: new SendAppointmentRemindersUseCase({
       appointments: shared.appointments,
       notifier,

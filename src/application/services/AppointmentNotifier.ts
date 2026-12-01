@@ -5,6 +5,7 @@ import { IAppointmentEventPublisher } from '@/domain/interfaces/IAppointmentEven
 import { IClinicConfigProvider } from '@/domain/interfaces/IClinicConfigProvider';
 import { IPetAccessProvider } from '@/domain/interfaces/IPetAccessProvider';
 import { audienceFor } from '@/domain/services/appointmentEventRouting';
+import { EventActor, originAppFor } from '@/domain/services/eventActor';
 
 // Resultado de intentar notificar. Nunca lanza: un fallo de publicación no debe tumbar la petición.
 export type NotifyOutcome = 'SENT' | 'DISABLED' | 'SKIPPED' | 'FAILED';
@@ -26,7 +27,12 @@ export class AppointmentNotifier {
     return this.deps.enabled;
   }
 
-  async notify(eventType: AppointmentEventType, record: AppointmentRecord, by?: Actor): Promise<NotifyOutcome> {
+  async notify(
+    eventType: AppointmentEventType,
+    record: AppointmentRecord,
+    by: Actor | undefined,
+    actor: EventActor
+  ): Promise<NotifyOutcome> {
     if (!this.deps.enabled) {
       return 'DISABLED';
     }
@@ -72,10 +78,13 @@ export class AppointmentNotifier {
         },
         occurredAt: this.deps.now().toISOString(),
         metadata: {
-          version: '1.0',
+          version: '1.1',
           source: 'calendar-service',
           veterinaryId: record.veterinaryId,
           correlationId: this.deps.newId(),
+          actorType: actor.type,
+          actorId: actor.id,
+          originApp: originAppFor(actor),
         },
       };
 

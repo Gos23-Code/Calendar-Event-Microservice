@@ -16,6 +16,7 @@ import { findAvailableSlot } from '@/application/services/findAvailableSlot';
 import { AppointmentNotifier } from '@/application/services/AppointmentNotifier';
 import { APPOINTMENT_MANAGE } from './CreateClinicAppointmentUseCase';
 import { APP_MIN_LEAD_MINUTES } from './RequestAppointmentUseCase';
+import { actorFromPrincipal, EventActor } from '@/domain/services/eventActor';
 
 export interface LifecycleDeps {
   appointments: IAppointmentRepository;
@@ -30,6 +31,7 @@ export interface LifecycleDeps {
 interface Announcement {
   type: AppointmentEventType;
   by?: Actor;
+  actor: EventActor;
 }
 
 // Acciones sobre una cita ya creada (CALENDAR_SERVICE_CHANGES.md, CAL-03 y CAL-05).
@@ -43,6 +45,7 @@ export class AppointmentLifecycleUseCase {
     const appt = await this.clinicAction(principal, veterinaryId, id);
     return this.save(this.transition(appt, AppointmentStatus.CONFIRMED), {
       type: AppointmentEventType.CONFIRMED,
+      actor: actorFromPrincipal(principal),
     });
   }
 
@@ -56,7 +59,7 @@ export class AppointmentLifecycleUseCase {
         cancellationReason: motive,
         cancelledBy: 'CLINIC',
       },
-      { type: AppointmentEventType.REJECTED }
+      { type: AppointmentEventType.REJECTED, actor: actorFromPrincipal(principal) }
     );
   }
 
@@ -76,7 +79,7 @@ export class AppointmentLifecycleUseCase {
           cancellationReason: reason,
           cancelledBy: 'OWNER',
         },
-        { type: AppointmentEventType.CANCELLED, by: 'OWNER' }
+        { type: AppointmentEventType.CANCELLED, by: 'OWNER', actor: actorFromPrincipal(principal) }
       );
     }
 
@@ -87,7 +90,7 @@ export class AppointmentLifecycleUseCase {
         cancellationReason: reason,
         cancelledBy: 'CLINIC',
       },
-      { type: AppointmentEventType.CANCELLED, by: 'CLINIC' }
+      { type: AppointmentEventType.CANCELLED, by: 'CLINIC', actor: actorFromPrincipal(principal) }
     );
   }
 
@@ -102,6 +105,7 @@ export class AppointmentLifecycleUseCase {
     const appt = await this.clinicAction(principal, veterinaryId, id);
     return this.save(this.transition(appt, AppointmentStatus.COMPLETED), {
       type: AppointmentEventType.COMPLETED,
+      actor: actorFromPrincipal(principal),
     });
   }
 
@@ -161,7 +165,7 @@ export class AppointmentLifecycleUseCase {
         employeeId: slot.employeeId,
         reminderSentAt: null,
       },
-      { type: AppointmentEventType.RESCHEDULED, by: isOwner ? 'OWNER' : 'CLINIC' }
+      { type: AppointmentEventType.RESCHEDULED, by: isOwner ? 'OWNER' : 'CLINIC', actor: actorFromPrincipal(principal) }
     );
   }
 
@@ -245,7 +249,7 @@ export class AppointmentLifecycleUseCase {
     }
 
     if (announcement) {
-      await this.deps.notifier?.notify(announcement.type, saved, announcement.by);
+      await this.deps.notifier?.notify(announcement.type, saved, announcement.by, announcement.actor);
     }
     return saved;
   }

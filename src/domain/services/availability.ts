@@ -128,11 +128,13 @@ export function computeAvailability(
   const day = parseDate(query.date);
   const weekday = new Date(Date.UTC(day.year, day.month - 1, day.day)).getUTCDay();
 
-  const clinicToday = rules.businessHours.find((h) => h.weekday === weekday);
-  if (!clinicToday) {
+  // Un día puede tener varios tramos (por ejemplo 08–12 y 14–18): se consideran todos.
+  const clinicRanges = rules.businessHours
+    .filter((h) => h.weekday === weekday)
+    .map((h) => windowFor(day, h.open, h.close, rules.timezone));
+  if (clinicRanges.length === 0) {
     return [];
   }
-  const clinicTimeRange = windowFor(day, clinicToday.open, clinicToday.close, rules.timezone);
 
   const minStartMs = query.now.getTime() + query.minLeadMinutes * 60_000;
   const durationMs = query.durationMinutes * 60_000;
@@ -144,14 +146,20 @@ export function computeAvailability(
   const slots: AvailabilitySlot[] = [];
 
   for (const employee of employees) {
-    const employeeToday = employee.hours.find((h) => h.weekday === weekday);
-    if (!employeeToday) {
-      continue;
-    }
+    const employeeRanges = employee.hours
+      .filter((h) => h.weekday === weekday)
+      .map((h) => windowFor(day, h.open, h.close, rules.timezone));
 
-    const employeeTimeRange = windowFor(day, employeeToday.open, employeeToday.close, rules.timezone);
-    const window = intersect(clinicTimeRange, employeeTimeRange);
-    if (!window) {
+    const windows: Array<{ startMs: number; endMs: number }> = [];
+    for (const clinicRange of clinicRanges) {
+      for (const employeeRange of employeeRanges) {
+        const window = intersect(clinicRange, employeeRange);
+        if (window) {
+          windows.push(window);
+        }
+      }
+    }
+    if (windows.length === 0) {
       continue;
     }
 
@@ -160,6 +168,7 @@ export function computeAvailability(
     );
     const employeeAppointments = appointments.filter((a) => a.employeeId === employee.employeeId);
 
+    for (const window of windows) {
     for (let start = window.startMs; start + durationMs <= window.endMs; start += durationMs) {
       const end = start + durationMs;
 
@@ -187,6 +196,7 @@ export function computeAvailability(
         employeeId: employee.employeeId,
         employeeName: employee.employeeName,
       });
+    }
     }
   }
 

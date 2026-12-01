@@ -1,4 +1,5 @@
 import { AppointmentEventType } from '../enums/AppointmentEventType';
+import { ActorType, OriginApp } from '../services/eventActor';
 
 // Quién actuó sobre la cita. Determina a quién se notifica en cancelaciones y reprogramaciones.
 export type Actor = 'OWNER' | 'CLINIC';
@@ -33,9 +34,12 @@ export interface AppointmentEventMessage {
   payload: AppointmentEventPayload;
   occurredAt: string;
   metadata: {
-    version: '1.0';
+    version: '1.1';
     source: 'calendar-service';
     veterinaryId: string;
     correlationId: string;
+    actorType: ActorType;
+    actorId: string | null;
+    originApp: OriginApp;
   };
 }

@@ -1,0 +1,402 @@
+newman
+
+Calendar Event Microservice
+
+□ 1. Crear
+└ Crear evento de usuario (201)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  2. Status 201 Created
+  3. Sin petId => calendario de usuario
+
+└ Crear evento de mascota (201)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  5. Status 201 Created
+  6. Con petId => calendario de mascota
+
+└ Crear sin userId (401)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+  8. Status 401 - userId obligatorio en body
+
+└ Crear con tipo inválido (400)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 10. Status 400 - eventType inválido
+
+└ Crear con endDate anterior a startDate (400)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 12. Status 400 - endDate < startDate
+ 13. Mensaje de error de fechas
+
+└ Crear sin campos obligatorios (400)
+  POST http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 15. Status 400 - faltan campos
+
+□ 2. Listar
+└ Listar todos los eventos del usuario
+  GET http://localhost:3000/api/calendar-events?userId= [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 17. Status 200
+ 18. Respuesta con arreglo events
+
+└ Listar calendario de usuario (calendarType=user)
+  GET http://localhost:3000/api/calendar-events?userId=&calendarType=user [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 20. Status 200
+ 21. Solo eventos sin mascota
+
+└ Listar calendario de mascotas (calendarType=pet)
+  GET http://localhost:3000/api/calendar-events?userId=&calendarType=pet [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 23. Status 200
+ 24. Solo eventos con mascota
+
+└ Listar eventos por mascota (petId)
+  GET http://localhost:3000/api/calendar-events?petId= [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 26. Status 200
+ 27. Todos los eventos son de la mascota
+
+└ Listar sin userId ni petId (401)
+  GET http://localhost:3000/api/calendar-events [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 29. Status 401
+
+□ 3. Actualizar y eliminar
+└ Actualizar título y recordatorio (200)
+  PUT http://localhost:3000/api/calendar-events/ [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 31. Status 200
+ 32. Título actualizado
+
+└ Actualizar sin userId (401)
+  PUT http://localhost:3000/api/calendar-events/ [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 34. Status 401
+
+└ Actualizar sin campos (400)
+  PUT http://localhost:3000/api/calendar-events/ [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 36. Status 400 - No fields to update
+
+└ Actualizar como otro usuario (403)
+  PUT http://localhost:3000/api/calendar-events/ [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 38. Status 403 - no es el dueño
+
+└ Actualizar evento inexistente (404)
+  PUT http://localhost:3000/api/calendar-events/00000000-0000-0000-0000-000000000000 [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 40. Status 404
+
+└ Eliminar evento de usuario como otro usuario (403)
+  DELETE http://localhost:3000/api/calendar-events/?userId= [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 42. Status 403 - no es el dueño
+
+└ Eliminar sin userId (401)
+  DELETE http://localhost:3000/api/calendar-events/ [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 44. Status 401
+
+└ Eliminar evento de usuario (200)
+  DELETE http://localhost:3000/api/calendar-events/?userId= [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 46. Status 200
+ 47. success = true
+
+└ Eliminar evento de mascota (200)
+  DELETE http://localhost:3000/api/calendar-events/?userId= [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 49. Status 200
+
+□ 4. Recordatorios
+└ Chequear recordatorios vencidos
+  GET http://localhost:3000/api/calendar-events/reminders/check [errored]
+     connect ECONNREFUSED 127.0.0.1:3000
+ 51. Status 200
+ 52. Respuesta con checked, notified y failed
+
+┌─────────────────────────┬──────────┬──────────┐
+│                         │ executed │   failed │
+├─────────────────────────┼──────────┼──────────┤
+│              iterations │        1 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│                requests │       21 │       21 │
+├─────────────────────────┼──────────┼──────────┤
+│            test-scripts │       21 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│      prerequest-scripts │       21 │        0 │
+├─────────────────────────┼──────────┼──────────┤
+│              assertions │       31 │       31 │
+├─────────────────────────┴──────────┴──────────┤
+│ total run duration: 1762ms                    │
+├───────────────────────────────────────────────┤
+│ total data received: 0B (approx)              │
+└───────────────────────────────────────────────┘
+
+[31m   # [39m[31m failure        [39m[31m detail                                                                                 [39m
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 01.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 02.  AssertionError  Status 201 Created                                                                     
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear evento de usuario (201)"                                      
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 03.  JSONError       Sin petId => calendario de usuario                                                     
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "1. Crear / Crear evento de usuario (201)"                                      
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 04.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 05.  AssertionError  Status 201 Created                                                                     
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear evento de mascota (201)"                                      
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 06.  JSONError       Con petId => calendario de mascota                                                     
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "1. Crear / Crear evento de mascota (201)"                                      
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 07.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 08.  AssertionError  Status 401 - userId obligatorio en body                                                
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear sin userId (401)"                                             
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 09.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 10.  AssertionError  Status 400 - eventType inválido                                                        
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear con tipo inválido (400)"                                      
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 11.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 12.  AssertionError  Status 400 - endDate < startDate                                                       
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear con endDate anterior a startDate (400)"                       
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 13.  JSONError       Mensaje de error de fechas                                                             
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "1. Crear / Crear con endDate anterior a startDate (400)"                       
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 14.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 15.  AssertionError  Status 400 - faltan campos                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "1. Crear / Crear sin campos obligatorios (400)"                                
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 16.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 17.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "2. Listar / Listar todos los eventos del usuario"                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 18.  JSONError       Respuesta con arreglo events                                                           
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "2. Listar / Listar todos los eventos del usuario"                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 19.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 20.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "2. Listar / Listar calendario de usuario (calendarType=user)"                  
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 21.  JSONError       Solo eventos sin mascota                                                               
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "2. Listar / Listar calendario de usuario (calendarType=user)"                  
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 22.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 23.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "2. Listar / Listar calendario de mascotas (calendarType=pet)"                  
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 24.  JSONError       Solo eventos con mascota                                                               
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "2. Listar / Listar calendario de mascotas (calendarType=pet)"                  
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 25.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 26.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "2. Listar / Listar eventos por mascota (petId)"                                
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 27.  JSONError       Todos los eventos son de la mascota                                                    
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "2. Listar / Listar eventos por mascota (petId)"                                
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 28.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 29.  AssertionError  Status 401                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "2. Listar / Listar sin userId ni petId (401)"                                  
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 30.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 31.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar título y recordatorio (200)"             
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 32.  JSONError       Título actualizado                                                                     
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar título y recordatorio (200)"             
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 33.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 34.  AssertionError  Status 401                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar sin userId (401)"                        
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 35.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 36.  AssertionError  Status 400 - No fields to update                                                       
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar sin campos (400)"                        
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 37.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 38.  AssertionError  Status 403 - no es el dueño                                                            
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar como otro usuario (403)"                 
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 39.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 40.  AssertionError  Status 404                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Actualizar evento inexistente (404)"                
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 41.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 42.  AssertionError  Status 403 - no es el dueño                                                            
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Eliminar evento de usuario como otro usuario (403)" 
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 43.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 44.  AssertionError  Status 401                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Eliminar sin userId (401)"                          
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 45.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 46.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Eliminar evento de usuario (200)"                   
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 47.  JSONError       success = true                                                                         
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Eliminar evento de usuario (200)"                   
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 48.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 49.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "3. Actualizar y eliminar / Eliminar evento de mascota (200)"                   
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 50.  Error                                                                                                  
+                      connect ECONNREFUSED 127.0.0.1:3000                                                    
+                      at request                                                                             
+                      inside ""                                                                              
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 51.  AssertionError  Status 200                                                                             
+                      expected PostmanResponse{ …(5) } to have property 'code'                               
+                      at assertion:0 in test-script                                                          
+                      inside "4. Recordatorios / Chequear recordatorios vencidos"                            
+[90m     [39m[90m                [39m[90m                                                                                        [39m
+ 52.  JSONError       Respuesta con checked, notified y failed                                               
+                      "undefined" is not valid JSON                                                          
+                      at assertion:1 in test-script                                                          
+                      inside "4. Recordatorios / Chequear recordatorios vencidos"                            
